@@ -1,0 +1,26 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Django
+*.sqlite3
+_static/
+
+# Local catalog data / caches
+data/
+.cache/
+
+# Editors
+.idea/
+.vscode/
+
+# Local-only artifacts
+python-uv-agent-starter.zip

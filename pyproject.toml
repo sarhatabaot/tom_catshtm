@@ -1,0 +1,66 @@
+[project]
+name = "tom-catshtm"
+version = "0.1.0"
+description = "TOM Toolkit plugin for cone searches and cross-matching against catsHTM HDF5/HTM catalogs."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Omer Oreg", email = "omeroreg@gmail.com" }
+]
+keywords = ["tomtoolkit", "TOM", "astronomy", "catsHTM", "cone-search", "cross-match"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Framework :: Django",
+    "Framework :: Django :: 4.2",
+    "Framework :: Django :: 5.2",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+# catshtm-py needs >=3.12; tomtoolkit 3.x needs <3.14 (tomtoolkit 2.22 needs <3.13).
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "catshtm-py>=0.6.0,<1",
+    "tomtoolkit>=2.22.1,<4",
+]
+
+[project.urls]
+Source = "https://github.com/sarhatabaot/tom_catshtm"
+catsHTM = "https://github.com/sarhatabaot/catsHTM"
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["src/tom_catshtm/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "RUF"]
+
+[tool.basedpyright]
+typeCheckingMode = "standard"
+pythonVersion = "3.12"
+include = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "e2e: opt-in test that reads a real catsHTM catalog mount (set CATSHTM_E2E_DIR)",
+]

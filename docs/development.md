@@ -1,0 +1,50 @@
+# Development
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/).
+- Python 3.12 or 3.13 (`requires-python = ">=3.12,<3.14"`). `.python-version` pins 3.12, the only version that both TOM lines support.
+
+## Setup
+
+```sh
+uv sync
+```
+
+The lockfile resolves against the newest allowed TOM (tomtoolkit 3.2.x, Django 5.2).
+
+## Quality checks
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run basedpyright
+uv run pytest
+```
+
+For dependency or packaging changes, also run `uv lock --check` and `uv build`.
+
+## Testing against TOM 2.22 (CAST's version)
+
+The lockfile covers TOM 3.x. To run the suite against CAST's stack, use a throwaway environment:
+
+```sh
+uv run --isolated --python 3.12 --with 'tomtoolkit==2.22.1' --with-editable . \
+    --with pytest --with pytest-django pytest
+```
+
+The CI matrix runs both.
+
+## Test settings and data
+
+- `tests/settings.py` is the Django settings module (`DJANGO_SETTINGS_MODULE` is set in `pyproject.toml`).
+- Integration tests build a small catsHTM catalog in `tmp_path` with `catsHTM.create_catalog`, with no network and no mount.
+- `e2e` tests read a real catalog mount and only run when `CATSHTM_E2E_DIR` points at one (for example the euclid catsHTM mount).
+
+## Environment variables
+
+- `CATSHTM_E2E_DIR`: path to a real catsHTM catalog root, for opt-in e2e tests.
+
+## Release
+
+Publish `tom-catshtm` to PyPI with `uv build` and `uv publish` (from M5 onward). Pushing and publishing need the maintainer's approval.
