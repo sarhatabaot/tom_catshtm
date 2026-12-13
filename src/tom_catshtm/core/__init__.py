@@ -22,6 +22,16 @@ from .errors import (
     ConfigurationError,
     InvalidQuery,
 )
+from .hosts import (
+    GLADEPLUS,
+    HostGalaxy,
+    HostProfile,
+    find_host,
+    find_hosts,
+    host_from_source,
+    pick_host,
+)
+from .names import jname, source_name
 from .results import CatalogMatch, CatalogSource
 from .service import CatsHTMService, check_position
 
@@ -29,6 +39,7 @@ __all__ = [
     "DEFAULT_CACHE_DIR",
     "DEFAULT_CATALOGS",
     "DEFAULT_LOCATIONS",
+    "GLADEPLUS",
     "WAO_DATA_URL",
     "CatalogMatch",
     "CatalogNotFound",
@@ -38,7 +49,15 @@ __all__ = [
     "CatsHTMPluginError",
     "CatsHTMService",
     "ConfigurationError",
+    "HostGalaxy",
+    "HostProfile",
     "InvalidQuery",
     "check_position",
+    "find_host",
+    "find_hosts",
+    "host_from_source",
+    "jname",
+    "pick_host",
+    "source_name",
     "validate_catalog_name",
 ]

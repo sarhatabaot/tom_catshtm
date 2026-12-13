@@ -21,11 +21,11 @@ src/tom_catshtm/
   templatetags/, templates/tom_catshtm/
   dataservice.py   # CatsHTMDataService (TOM 3.x only)
   harvester.py     # CatsHTMHarvester (TOM 2.x and 3.x)
-  enrich.py        # write results to TargetExtra (M4)
-  management/commands/catshtm_crossmatch.py  # (M4)
+  enrich.py        # host lookup (associate_galaxy), TargetExtra writers, batched enrichment
+  management/commands/catshtm_hosts.py, catshtm_crossmatch.py
 ```
 
-Status: M3 is done. `core`, the Django app and the TOM integration points are implemented; enrichment is M4. See `roadmap.md`.
+Status: M4 is done. `core`, the Django app, the TOM integration points and host-galaxy enrichment are implemented; docs for CAST and a release are M5. See `roadmap.md`.
 
 ### Django layer
 
@@ -37,6 +37,7 @@ Status: M3 is done. `core`, the Django app and the TOM integration points are im
 - `apps.py` integration points: `include_url_paths` (`catshtm/`; read by `tom_common.urls` on 2.22 and 3.x), `nav_items` (template paths on 2.22, dicts on 3.x), `target_detail_tabs` (3.x; `target_tab.html` with `hx-trigger="intersect once"`), `data_services` (3.x) and `harvester_classes` (`tom_catalogs`, both lines).
 - `dataservice.py`: `CatsHTMDataService` for TOM 3.x's `tom_dataservices`; imported only through `data_services`. It queries synchronously, as `RunQueryView` expects, and maps plugin errors to `QueryServiceError`. No `build_query_parameters_from_target`, so it isn't offered for reduced-data updates.
 - `harvester.py`: `CatsHTMHarvester` parses `[CATALOG:] RA Dec [radius]` (degrees or sexagesimal) and makes the nearest source a target. `presenters.source_name` names sources (`GLADEplus J130947.71-232301.8`) for both.
+- `enrich.py`: `find_host`/`associate_galaxy` (CAST's `(name, d_L, z)` shape) with the `HOST_GALAXY` profile; `write_host_extras` (`host_*` keys, `host_galaxy` marks a target as done) and `write_source_extras` (`<catalog>.<column>`, the DataService's keys), each atomic per target; `enrich_targets` batches positions into one `match_many` call per batch. The management commands `catshtm_hosts` and `catshtm_crossmatch` wrap it. See [ADR 0005](decisions/0005-host-galaxy-association.md).
 - `templatetags/catshtm_tags.py`: `{% catshtm_crossmatch target [catalogs] %}`. `permissions.py`: `get_visible_target()`, which uses `targets_for_user` on 3.x and guardian `view_target` on 2.x.
 - `checks.py`: system checks E001 (invalid `CATSHTM`), E002 (bad `TASK_BACKEND`), E003 (unknown `RESULTS_CACHE`), W001 (queue with a non-shared cache).
 
@@ -46,6 +47,7 @@ Status: M3 is done. `core`, the Django app and the TOM integration points are im
 - `CatsHTMService(config)` offers `cone_search(ra, dec, catalog=None, radius_arcsec=None) -> CatalogMatch`, `nearest(...) -> CatalogSource | None` and `match_many(ra[], dec[], catalogs, radius_arcsec, nearest=True) -> {catalog: [CatalogMatch per position]}`. A `None` catalog or radius takes the config's default.
 - `CatalogMatch`: `sources` (nearest first), `n_within`, `units`, `nearest`, `to_dict()`. `CatalogSource`: `ra`/`dec` in deg, `distance_arcsec`, `columns` (NaN → `None`), `get()`, `to_dict()`.
 - Errors: `CatsHTMPluginError` is the base of `ConfigurationError`, `InvalidQuery` (also a `ValueError`), `CatalogNotFound` and `CatalogUnavailable`.
+- Host galaxies (`core.hosts`): `HostProfile` (GLADEplus columns by default; `HostProfile.from_mapping(CATSHTM["HOST_GALAXY"])`), `find_host`/`find_hosts` → `HostGalaxy` (`name`, `identifier`, `ra`, `dec`, `separation_arcsec`, `redshift`, `distance_mpc`, `distance_flag`, `as_tuple()`). `core.names.jname`/`source_name` give IAU-style names without astropy.
 - Catalog names must match `^[A-Za-z0-9][A-Za-z0-9_+-]{0,63}$`, because catsHTM turns them into paths and URLs.
 
 ## Dependencies and boundaries
@@ -77,3 +79,4 @@ See [ADR 0002](decisions/0002-support-tom-2-and-3.md).
 - [0002: Support TOM 2.22 and 3.x](decisions/0002-support-tom-2-and-3.md)
 - [0003: Degrees/arcsec at the boundary; `match_objects` as the query path](decisions/0003-units-and-query-path.md)
 - [0004: Background work through a shared results cache, and HTMX partials](decisions/0004-background-work-and-htmx.md)
+- [0005: Host-galaxy association from GLADEplus through catsHTM](decisions/0005-host-galaxy-association.md)

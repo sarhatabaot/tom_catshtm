@@ -2,7 +2,7 @@
 
 A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches and cross-matching of TOM targets against **catsHTM** HDF5/HTM catalogs, using [catsHTM-py](https://github.com/sarhatabaot/catsHTM).
 
-> **Status: pre-alpha.** The core query service, the Django app and the TOM integration points (M1–M3) work on TOM 2.22 and 3.x. GLADEplus host-galaxy enrichment and a release are next; see [docs/roadmap.md](docs/roadmap.md).
+> **Status: pre-alpha.** The core query service, the Django app, the TOM integration points and host-galaxy enrichment (M1–M4) work on TOM 2.22 and 3.x. Docs for CAST and a release are next; see [docs/roadmap.md](docs/roadmap.md).
 
 ## Features
 
@@ -13,7 +13,8 @@ A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches an
 - A **harvester** for TOM's catalog search (`tom_catalogs`): the nearest source to `RA Dec [radius]` becomes a target.
 - **Background queries** with django-tasks (TOM 3.x), dramatiq (TOM 2.x), Celery or any queue, or synchronously. See [docs/background-tasks.md](docs/background-tasks.md).
 - A **Django-free Python API**, `tom_catshtm.core`, for your own code.
-- Planned: GLADEplus host-galaxy enrichment and a bulk cross-match command.
+- **Host galaxies** from GLADEplus: `associate_galaxy(ra, dec)` → `(name, d_L, z)`, or `host_*` extras on targets with `manage.py catshtm_hosts`.
+- **Bulk cross-matching**: `manage.py catshtm_crossmatch` stores each target's nearest source of a catalog as extras.
 
 ## Compatibility
 
@@ -69,6 +70,7 @@ Every setting, with its default:
 | `RESULTS_CACHE` | `"default"` | Django cache alias shared by web and worker processes |
 | `RESULT_TTL` / `ERROR_TTL` / `PENDING_TTL` | `86400` / `60` / `900` | seconds to keep results, errors and pending markers |
 | `POLL_INTERVAL` | `2` | seconds between HTMX polls while pending |
+| `HOST_GALAXY` | GLADEplus, 30″ | host-galaxy profile: `CATALOG`, `RADIUS`, `REQUIRE_DISTANCE`, and the `ID_COLUMN`/`ID_PREFIX`/`REDSHIFT_COLUMN`/`DISTANCE_COLUMN`/`FLAG_COLUMN` it reads |
 
 `manage.py check` reports invalid settings.
 
@@ -82,6 +84,30 @@ host.get("pgc"), host.get("z_helio"), host.get("d_l")  # 45657, 0.00968, 41.0 (M
 ```
 
 More: [docs/htmx.md](docs/htmx.md) (HTMX examples) and [docs/background-tasks.md](docs/background-tasks.md).
+
+## Host galaxies
+
+```python
+from tom_catshtm.enrich import associate_galaxy, find_host
+
+# ('PGC 45657', 41.00982, 0.00968), or (None, None, None) if there's no galaxy
+associate_galaxy(197.450374, -23.381495)
+
+host = find_host(197.450374, -23.381495, radius_arcsec=30, require_distance=True)
+host.name, host.separation_arcsec, host.distance_flag  # 'PGC 45657', 9.93, 3
+```
+
+The host is the nearest GLADEplus galaxy within 30″ (`HOST_GALAXY["RADIUS"]`). With `REQUIRE_DISTANCE`, it's the nearest one that has a luminosity distance. A galaxy is named by its PGC number, or by position (`GLADEplus J…`) if it has none; catsHTM's GLADEplus has no GWGC/HyperLEDA/2MASS text names. Catalog problems raise `tom_catshtm.core.CatsHTMPluginError`. `associate_galaxy` has the same arguments and return value as CAST's `candidates.gal_association.associate_galaxy`.
+
+For TOM targets, store hosts as extras (`host_galaxy`, `host_id`, `host_redshift`, `host_distance_mpc`, `host_distance_flag`, `host_separation_arcsec`, `host_catalog`):
+
+```sh
+python manage.py catshtm_hosts --all                 # targets without host_galaxy
+python manage.py catshtm_hosts 12 15 --overwrite -v 2
+python manage.py catshtm_crossmatch --all --catalog GLADEplus --radius 10   # GLADEplus.* extras
+```
+
+Both commands query in batches (`--batch-size`, 500 positions per catsHTM query), skip targets that already have values unless `--overwrite`, and accept `--dry-run`. Without the plugin's web pages, the same is available in Python: `tom_catshtm.enrich.write_host_extras` and `write_source_extras`.
 
 ## Using it from TOM
 

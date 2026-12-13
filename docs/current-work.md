@@ -6,18 +6,16 @@ For substantial parallel development, use separate files in `docs/current-work/`
 
 ## Active tasks
 
-### Task: M4: GLADEplus host-galaxy enrichment
+### Task: M5: CAST integration guide and release
 
 - **Status:** Planned
 - **Owner:** Next agent or contributor
 - **Branch/worktree:** `main` (branch per milestone recommended)
-- **Scope:** `core/` (an enrichment profile), `enrich.py`, `management/commands/catshtm_crossmatch.py`, `tests/`
+- **Scope:** `docs/cast.md` (new), `README.md`, `CHANGELOG.md` (new), `pyproject.toml` version, CI release job
 - **Plan:**
-  1. Read CAST's `candidates/gal_association.associate_galaxy`: what it returns (name, d_L, z), its radius and its rule for picking a host, so the profile can replace it.
-  2. `core`: a GLADEplus host profile on top of `match_many(nearest=True)`, giving `HostGalaxy(pgc, z_helio, d_l_mpc, dist_flag, distance_arcsec)`. Decide on a selection rule beyond "nearest" (for example, require `d_l`); write an ADR if it differs from CAST.
-  3. `enrich.py`: write the profile as TargetExtras (keys such as `GLADEplus.pgc`, the same convention as the DataService), idempotent and in one transaction per target.
-  4. `manage.py catshtm_crossmatch [--catalog] [--radius] [--targets pks|--all] [--dry-run]`: bulk, batched through `match_many`; never from requests.
-  5. Optionally, a `target_detail_buttons` entry or a POST endpoint to enrich one target from the panel.
-  6. Tests on the synthetic catalog (add `dist_flag`, NaN `d_l` cases); an e2e check on NGC 4993.
-- **Blockers:** text IDs (GWGC, HyperLEDA, 2MASS) are not in catsHTM-py 0.6.0's GLADEplus registry (see roadmap risks); use PGC unless the registry names more columns upstream.
-- **Next step:** read CAST's `gal_association.py` and the places it's called from.
+  1. `docs/cast.md`: settings for CAST (`LOCATIONS` on the euclid mount, TOM 2.22, dramatiq or sync), replacing `candidates.gal_association.associate_galaxy` with `tom_catshtm.enrich.associate_galaxy` (both call sites in `candidates/utils.py`; one isn't wrapped in `try`), and what changes in host names (ADR 0005). Check with the user whether `GLADE_for_CAST.csv` was filtered to galaxies with a distance (→ `REQUIRE_DISTANCE`).
+  2. Optionally, a CAST command to backfill `Candidate.host_galaxy` with `find_hosts` in batches (CAST's model, so it lives in CAST, not here).
+  3. `CHANGELOG.md`, version 0.1.0, `uv build`, a TestPyPI dry run. **Publishing and the CAST PR need the user's approval.**
+  4. Possible follow-ups, not yet scheduled: a "Find host galaxy" `target_detail_buttons` action; showing `host_*` extras in the panel.
+- **Blockers:** user approval for publishing and for opening a PR on CAST.
+- **Next step:** draft `docs/cast.md` against CAST's current `candidates/utils.py`.

@@ -16,6 +16,8 @@ One dict configures everything::
         "ERROR_TTL": 60,               # seconds an error is kept before the query is retried
         "PENDING_TTL": 900,            # seconds before a queued job is assumed lost and re-queued
         "POLL_INTERVAL": 2,            # seconds between HTMX polls while a job is pending
+        # host galaxies (see tom_catshtm.core.HostProfile); GLADEplus by default
+        "HOST_GALAXY": {"CATALOG": "GLADEplus", "RADIUS": 30, "REQUIRE_DISTANCE": False},
     }
 """
 
@@ -30,7 +32,7 @@ from django.conf import settings
 from django.core.signals import setting_changed
 from django.dispatch import receiver
 
-from .core import CatsHTMConfig, CatsHTMService, ConfigurationError
+from .core import CatsHTMConfig, CatsHTMService, ConfigurationError, HostProfile
 from .core.config import CONFIG_KEYS as CORE_KEYS
 
 SETTING_NAME = "CATSHTM"
@@ -58,13 +60,14 @@ class PluginSettings:
     error_ttl: int
     pending_ttl: int
     poll_interval: float
+    host: HostProfile
 
     @classmethod
     def from_mapping(cls, mapping: Mapping[str, Any] | None) -> PluginSettings:
         mapping = {} if mapping is None else mapping
         if not isinstance(mapping, Mapping):
             raise ConfigurationError(f"CATSHTM must be a dict, not {type(mapping).__name__}")
-        known = CORE_KEYS | set(_WEB_DEFAULTS)
+        known = CORE_KEYS | set(_WEB_DEFAULTS) | {"HOST_GALAXY"}
         unknown = sorted(set(mapping) - known)
         if unknown:
             raise ConfigurationError(
@@ -99,6 +102,7 @@ class PluginSettings:
             error_ttl=web["ERROR_TTL"],
             pending_ttl=web["PENDING_TTL"],
             poll_interval=float(poll),
+            host=HostProfile.from_mapping(mapping.get("HOST_GALAXY")),
         )
 
 

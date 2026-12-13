@@ -29,6 +29,7 @@ class SynthCatalog:
     east_10: tuple[float, float]  # pgc 2, 10 arcsec east of center
     north_50: tuple[float, float]  # pgc 3, 50 arcsec north of center, d_l missing (NaN)
     near_zero: tuple[float, float]  # pgc 4, just below RA 360, for wrap-around
+    no_pgc: tuple[float, float]  # no pgc (NaN), z 0.05, d_l 220, far from the others
 
 
 def _arcsec(value: float) -> float:
@@ -42,12 +43,14 @@ def synth_catalog(tmp_path_factory: pytest.TempPathFactory) -> SynthCatalog:
     east_10 = (10.5 + _arcsec(10.0), 0.0)
     north_50 = (10.5, _arcsec(50.0))
     near_zero = (360.0 - _arcsec(1.0), 0.0)
+    no_pgc = (50.0, 20.0)
     known = np.array(
         [
             [*center, 1, 0.010, 44.0],
             [*east_10, 2, 0.020, 88.0],
             [*north_50, 3, 0.030, math.nan],
             [*near_zero, 4, 0.040, 176.0],
+            [*no_pgc, math.nan, 0.050, 220.0],
         ]
     )
     rng = np.random.default_rng(42)
@@ -71,7 +74,7 @@ def synth_catalog(tmp_path_factory: pytest.TempPathFactory) -> SynthCatalog:
             column_names=COLUMNS,
             column_units=["deg", "deg", "", "", "Mpc"],
         )
-    return SynthCatalog(root, CATALOG, center, east_10, north_50, near_zero)
+    return SynthCatalog(root, CATALOG, center, east_10, north_50, near_zero, no_pgc)
 
 
 @pytest.fixture(autouse=True)
