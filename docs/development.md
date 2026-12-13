@@ -45,6 +45,7 @@ The CI matrix runs both.
 
 - `CATSHTM_E2E`: set to `1` to run e2e tests against wao-data.
 - `CATSHTM_E2E_DIR`: path to a local catsHTM catalog root, for e2e tests (implies `CATSHTM_E2E`).
+- `CATSHTM_E2E_CACHE_DIR`: where e2e downloads are cached (default `~/.cache/catsHTM`).
 
 ## Release
 

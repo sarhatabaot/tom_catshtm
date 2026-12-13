@@ -6,18 +6,18 @@ For substantial parallel development, use separate files in `docs/current-work/`
 
 ## Active tasks
 
-### Task: M1: core query service
+### Task: M2: Django app (TOM 2.22 and 3.x)
 
 - **Status:** Planned
 - **Owner:** Next agent or contributor
 - **Branch/worktree:** `main` (branch per milestone recommended)
-- **Scope:** `src/tom_catshtm/core/{config,service,results,errors}.py`, `tests/core/`
+- **Scope:** `src/tom_catshtm/{settings,checks,views,urls}.py`, `templatetags/catshtm_tags.py`, `templates/tom_catshtm/`, `tests/settings.py`, `tests/web/`
 - **Plan:**
-  1. `CatsHTMConfig` (frozen dataclass): `locations` (default `["https://wao-data.org/catsHTM"]`), `cache_dir` (default catsHTM's `~/.cache/catsHTM`), `catalogs` (name → default radius arcsec, with GLADEplus first), `verify_tls`, `max_radius_arcsec`.
-  2. `apply_locations(config)`: idempotent, locked call to `catsHTM.set_locations`.
-  3. `cone_search(ra_deg, dec_deg, radius_arcsec, catalog)` → `CatalogResult` (rows, column names, units, distances in arcsec, RA/Dec in degrees).
-  4. `nearest(...)` and `match_many(ra[], dec[], catalogs, radius)` on top of `catsHTM.match_objects(coord_units="deg")`.
-  5. `errors.py`: wrap catsHTM, h5py and OS errors.
-  6. Tests: input validation, unit conversion, error mapping (mocked), and an integration test on a catalog built with `catsHTM.create_catalog` in `tmp_path`.
-- **Blockers:** none. Confirming CAST's Python version (3.12 required) can wait until M2.
-- **Next step:** create `core/config.py` and its tests.
+  1. `settings.py`: `get_config()` / `get_service()` built from `settings.CATSHTM` through `CatsHTMConfig.from_mapping`, cached and reset on Django's `setting_changed` signal.
+  2. A Django system check that reports an invalid `CATSHTM` at startup as a check error.
+  3. `urls.py` (`app_name = "tom_catshtm"`): a cone-search page (RA/Dec/radius/catalog form, offering only the configured catalogs), and a target endpoint `target/<pk>/` returning the results partial (HTML) or JSON (`?format=json`).
+  4. Views require login and respect TOM's target permissions (guardian). Check how 2.22 and 3.x differ here. `core` errors become messages in the partial, never 500s.
+  5. `{% catshtm_crossmatch target %}` renders a panel that loads the partial with plain `fetch` (no htmx dependency). The markup must work under both Bootstrap 4 (TOM 2.x) and Bootstrap 5 (TOM 3.x).
+  6. Test settings that load TOM's apps on both lines (3.x has `tom_common.default_settings`; 2.22 doesn't), with view and template-tag tests that use a fake service or the synthetic catalog fixture.
+- **Blockers:** confirm that CAST runs Python 3.12.
+- **Next step:** `settings.py` + system check, then test settings with the TOM apps.

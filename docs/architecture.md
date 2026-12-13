@@ -22,7 +22,15 @@ src/tom_catshtm/
   management/commands/catshtm_crossmatch.py
 ```
 
-Status: M0 (scaffolding) is done, and only `apps.py` exists so far. See `roadmap.md`.
+Status: M1 is done. `core` is implemented; the Django layer is still only `apps.py`. See `roadmap.md`.
+
+### Core API (`tom_catshtm.core`)
+
+- `CatsHTMConfig(locations, cache_dir, catalogs, verify_tls, max_radius_arcsec)` is frozen and validated on construction. `CatsHTMConfig.from_mapping(settings.CATSHTM)` takes upper-case keys and rejects unknown ones. Defaults: `locations=("https://wao-data.org/catsHTM",)`, `cache_dir="~/.cache/catsHTM"`, `catalogs={"GLADEplus": 30.0}`, `max_radius_arcsec=3600`.
+- `CatsHTMService(config)` offers `cone_search(ra, dec, catalog=None, radius_arcsec=None) -> CatalogMatch`, `nearest(...) -> CatalogSource | None` and `match_many(ra[], dec[], catalogs, radius_arcsec, nearest=True) -> {catalog: [CatalogMatch per position]}`. A `None` catalog or radius takes the config's default.
+- `CatalogMatch`: `sources` (nearest first), `n_within`, `units`, `nearest`, `to_dict()`. `CatalogSource`: `ra`/`dec` in deg, `distance_arcsec`, `columns` (NaN → `None`), `get()`, `to_dict()`.
+- Errors: `CatsHTMPluginError` is the base of `ConfigurationError`, `InvalidQuery` (also a `ValueError`), `CatalogNotFound` and `CatalogUnavailable`.
+- Catalog names must match `^[A-Za-z0-9][A-Za-z0-9_+-]{0,63}$`, because catsHTM turns them into paths and URLs.
 
 ## Dependencies and boundaries
 
@@ -42,7 +50,8 @@ See [ADR 0002](decisions/0002-support-tom-2-and-3.md).
 
 ## Operational considerations
 
-- `catsHTM.set_locations` is process-global, and CAST runs mod_wsgi and gevent. `core` applies the locations once per process, idempotently, behind a lock.
+- `catsHTM.set_locations` and catsHTM's caches are process-global, and CAST runs mod_wsgi and gevent. `core` serializes **every** catsHTM call behind one process-wide `RLock`, and (re)applies the locations lazily inside it when the config's `(locations, cache_dir)` changes. A failed apply (for example an unmounted folder) is retried on the next query, and Django startup never touches catsHTM. Trade-off: one catsHTM query at a time per process, which is acceptable at TOM scale.
+- The download timeout (catsHTM's 120 s per file) is not configurable through `match_objects`.
 - A single-target query is fast once its trixel is local. With the wao-data default, the first query in a region downloads about 2 MB of index plus about 20 MB of trixel, so requests need a timeout and a clear "downloading" message. Bulk enrichment uses `match_objects` from a management command, not from requests.
 - Missing catalogs, unreachable servers and unreadable folders produce user-facing messages, never HTTP 500 errors.
 
