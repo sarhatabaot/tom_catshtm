@@ -13,7 +13,7 @@ For substantial parallel development, use separate files in `docs/current-work/`
 - **Branch/worktree:** `main` (branch per milestone recommended)
 - **Scope:** `src/tom_catshtm/core/{config,service,results,errors}.py`, `tests/core/`
 - **Plan:**
-  1. `CatsHTMConfig` (frozen dataclass): `locations`, `cache_dir`, `catalogs` (name → default radius arcsec, with GLADEplus first), `verify_tls`, `max_radius_arcsec`.
+  1. `CatsHTMConfig` (frozen dataclass): `locations` (default `["https://wao-data.org/catsHTM"]`), `cache_dir` (default catsHTM's `~/.cache/catsHTM`), `catalogs` (name → default radius arcsec, with GLADEplus first), `verify_tls`, `max_radius_arcsec`.
   2. `apply_locations(config)`: idempotent, locked call to `catsHTM.set_locations`.
   3. `cone_search(ra_deg, dec_deg, radius_arcsec, catalog)` → `CatalogResult` (rows, column names, units, distances in arcsec, RA/Dec in degrees).
   4. `nearest(...)` and `match_many(ra[], dec[], catalogs, radius)` on top of `catsHTM.match_objects(coord_units="deg")`.

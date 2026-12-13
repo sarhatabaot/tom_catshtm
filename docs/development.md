@@ -39,11 +39,12 @@ The CI matrix runs both.
 
 - `tests/settings.py` is the Django settings module (`DJANGO_SETTINGS_MODULE` is set in `pyproject.toml`).
 - Integration tests build a small catsHTM catalog in `tmp_path` with `catsHTM.create_catalog`, with no network and no mount.
-- `e2e` tests read a real catalog mount and only run when `CATSHTM_E2E_DIR` points at one (for example the euclid catsHTM mount).
+- `e2e` tests read real catalog data and only run when enabled: `CATSHTM_E2E=1` uses the wao-data default (needs network), and `CATSHTM_E2E_DIR=/path` uses a local copy (for example the euclid mount).
 
 ## Environment variables
 
-- `CATSHTM_E2E_DIR`: path to a real catsHTM catalog root, for opt-in e2e tests.
+- `CATSHTM_E2E`: set to `1` to run e2e tests against wao-data.
+- `CATSHTM_E2E_DIR`: path to a local catsHTM catalog root, for e2e tests (implies `CATSHTM_E2E`).
 
 ## Release
 

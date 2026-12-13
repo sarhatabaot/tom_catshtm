@@ -30,12 +30,18 @@ uv add tom-catshtm        # or: pip install tom-catshtm
 INSTALLED_APPS = [..., "tom_catshtm"]
 
 CATSHTM = {
-    "LOCATIONS": ["/path/to/catsHTM"],  # local catalog mount, in order of preference
     "CATALOGS": {"GLADEplus": 30},  # catalogs to offer, with default radius in arcsec
 }
 ```
 
-Catalog data is not bundled. See [catsHTM-py's catalog data docs](https://github.com/sarhatabaot/catsHTM) to obtain the catalogs.
+By default, catalogs come from the [wao-data](https://wao-data.org/catsHTM/) server. Only the files a query needs are downloaded, and they're cached in `~/.cache/catsHTM`; set `CACHE_DIR` to cache them elsewhere. If you have your own copy of the catalogs, list it first:
+
+```python
+CATSHTM = {
+    "LOCATIONS": ["/data/catsHTM", "https://wao-data.org/catsHTM"],  # in order of preference
+    "CATALOGS": {"GLADEplus": 30},
+}
+```
 
 ## Credit
 

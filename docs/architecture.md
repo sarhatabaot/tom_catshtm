@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-`tom_catshtm` is a TOM Toolkit plugin (a Django app) that lets a TOM run cone searches and cross-matches against **catsHTM HDF5/HTM catalogs** through [catsHTM-py](https://github.com/sarhatabaot/catsHTM) (`catshtm-py` ≥ 0.6). Its first consumer is [CAST](https://github.com/erezimm/CAST) (tomtoolkit 2.22.1), which reads catalogs from the euclid mount on its own network. **GLADEplus host-galaxy association** is the primary use case: it replaces CAST's `candidates/gal_association.associate_galaxy`, which loads a GLADE CSV into memory.
+`tom_catshtm` is a TOM Toolkit plugin (a Django app) that lets a TOM run cone searches and cross-matches against **catsHTM HDF5/HTM catalogs** through [catsHTM-py](https://github.com/sarhatabaot/catsHTM) (`catshtm-py` ≥ 0.6). Its first consumer is [CAST](https://github.com/erezimm/CAST) (tomtoolkit 2.22.1). CAST is not a typical setup: it reads catalogs from the euclid mount on its own network instead of the default. **GLADEplus host-galaxy association** is the primary use case: it replaces CAST's `candidates/gal_association.associate_galaxy`, which loads a GLADE CSV into memory.
 
 Out of scope: hosting or downloading catalog data (catsHTM-py does this), building catalogs, and alert brokering.
 
@@ -28,7 +28,7 @@ Status: M0 (scaffolding) is done, and only `apps.py` exists so far. See `roadmap
 
 - `core` → `catsHTM` (and numpy). Never Django.
 - Django/TOM layer → `core`, `tom_targets`, `tom_common`; plus `tom_dataservices` lazily, and only on 3.x.
-- Data: catsHTM reads HDF5 files from the locations in `settings.CATSHTM["LOCATIONS"]`. For CAST that is a local mount (euclid); network mirrors are opt-in.
+- Data: catsHTM reads HDF5 files from the locations in `settings.CATSHTM["LOCATIONS"]`. **The default is the wao-data server** (`https://wao-data.org/catsHTM`), with only the files a query needs downloaded into catsHTM's cache (`CACHE_DIR`, default `~/.cache/catsHTM`). Sites with their own copy, such as CAST on the euclid mount, list a local folder in `LOCATIONS` instead.
 - Units at every public boundary: degrees and arcsec. Radians appear only inside `core` ([ADR 0003](decisions/0003-units-and-query-path.md)).
 
 ### Supported platforms
@@ -43,8 +43,8 @@ See [ADR 0002](decisions/0002-support-tom-2-and-3.md).
 ## Operational considerations
 
 - `catsHTM.set_locations` is process-global, and CAST runs mod_wsgi and gevent. `core` applies the locations once per process, idempotently, behind a lock.
-- A single-target query against a local mount is fast (one trixel). Bulk enrichment uses `match_objects` from a management command, not from requests.
-- Missing catalogs and unreadable mounts produce user-facing messages, never HTTP 500 errors.
+- A single-target query is fast once its trixel is local. With the wao-data default, the first query in a region downloads about 2 MB of index plus about 20 MB of trixel, so requests need a timeout and a clear "downloading" message. Bulk enrichment uses `match_objects` from a management command, not from requests.
+- Missing catalogs, unreachable servers and unreadable folders produce user-facing messages, never HTTP 500 errors.
 
 ## Related decisions
 

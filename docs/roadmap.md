@@ -18,7 +18,7 @@ M1: the Django-free `core` query service.
 ## Risks and dependencies
 
 - **Python on CAST:** catsHTM-py needs Python ≥ 3.12, and TOM 2.22 allows < 3.13, so CAST must run **Python 3.12**. To be confirmed on the CAST host.
-- **GLADEplus column names:** CAST uses GLADE IDs (GWGC, HyperLEDA, 2MASS, wiseX, SDSS-DR16Q), `d_L` and `z_helio`. catsHTM catalogs are numeric-only, so the mapping of catsHTM GLADEplus columns to CAST's fields has to be verified against the euclid copy.
+- **GLADEplus column names:** CAST uses GLADE IDs (GWGC, HyperLEDA, 2MASS, wiseX, SDSS-DR16Q), `d_L` and `z_helio`. catsHTM catalogs are numeric-only, so the mapping of catsHTM GLADEplus columns to CAST's fields has to be verified against the GLADEplus copy (wao-data and euclid should match).
 - **Process-global `set_locations`** under mod_wsgi/gevent: mitigated in `core` (see architecture).
 
 ## Completed milestones

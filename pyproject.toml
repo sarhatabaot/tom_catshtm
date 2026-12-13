@@ -62,5 +62,5 @@ DJANGO_SETTINGS_MODULE = "tests.settings"
 pythonpath = ["."]
 addopts = "-ra --strict-markers"
 markers = [
-    "e2e: opt-in test that reads a real catsHTM catalog mount (set CATSHTM_E2E_DIR)",
+    "e2e: opt-in test against real catalog data (CATSHTM_E2E=1 for wao-data, or CATSHTM_E2E_DIR)",
 ]
