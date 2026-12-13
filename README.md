@@ -2,7 +2,7 @@
 
 A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches and cross-matching of TOM targets against **catsHTM** HDF5/HTM catalogs, using [catsHTM-py](https://github.com/sarhatabaot/catsHTM).
 
-> **Status: pre-alpha.** The core query service, the Django app, the TOM integration points and host-galaxy enrichment (M1–M4) work on TOM 2.22 and 3.x. Docs for CAST and a release are next; see [docs/roadmap.md](docs/roadmap.md).
+> **Status: pre-alpha.** The core query service, the Django app, the TOM integration points and host-galaxy enrichment (M1–M4) work on TOM 2.22 and 3.x. Docs for CAST and a release are next; see [docs/roadmap.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/roadmap.md).
 
 ## Features
 
@@ -11,7 +11,7 @@ A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches an
 - A **REST API** on TOM's `/api/`: `/api/catshtm/cone/` and `/api/catshtm/targets/<pk>/`.
 - A **DataService** (TOM 3.x): search a catalog from TOM's DataService pages and create targets with the catalog columns as extras.
 - A **harvester** for TOM's catalog search (`tom_catalogs`): the nearest source to `RA Dec [radius]` becomes a target.
-- **Background queries** with django-tasks (TOM 3.x), dramatiq (TOM 2.x), Celery or any queue, or synchronously. See [docs/background-tasks.md](docs/background-tasks.md).
+- **Background queries** with django-tasks (TOM 3.x), dramatiq (TOM 2.x), Celery or any queue, or synchronously. See [docs/background-tasks.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/background-tasks.md).
 - A **Django-free Python API**, `tom_catshtm.core`, for your own code.
 - **Host galaxies** from GLADEplus: `associate_galaxy(ra, dec)` → `(name, d_L, z)`, or `host_*` extras on targets with `manage.py catshtm_hosts`.
 - **Bulk cross-matching**: `manage.py catshtm_crossmatch` stores each target's nearest source of a catalog as extras.
@@ -26,7 +26,7 @@ A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches an
 ## Installation
 
 ```sh
-uv add tom-catshtm        # or: pip install tom-catshtm  (not yet on PyPI)
+uv add tom-catshtm        # or: pip install tom-catshtm
 ```
 
 ```python
@@ -83,7 +83,7 @@ host = CatsHTMService().nearest(197.448776, -23.383831, "GLADEplus", 30)
 host.get("pgc"), host.get("z_helio"), host.get("d_l")  # 45657, 0.00968, 41.0 (Mpc)
 ```
 
-More: [docs/htmx.md](docs/htmx.md) (HTMX examples) and [docs/background-tasks.md](docs/background-tasks.md).
+More: [docs/htmx.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/htmx.md) (HTMX examples) and [docs/background-tasks.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/background-tasks.md).
 
 ## Host galaxies
 
@@ -123,14 +123,18 @@ Both commands query in batches (`--batch-size`, 500 positions per catsHTM query)
 - **Harvester** (TOM's *Create target → Catalog search*, `tom_catalogs`): choose *catsHTM* and enter `197.448776 -23.383831`, `13:09:47.7 -23:23:01.8 30` or `GLADEplus: 197.448776, -23.383831, 10`. TOM 3.x doesn't install `tom_catalogs` by default. If your TOM sets `TOM_HARVESTER_CLASSES`, add `"tom_catshtm.harvester.CatsHTMHarvester"` to it.
 
 
+## CAST
+
+[docs/cast.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/cast.md) shows how to set up the plugin in CAST and replace its `associate_galaxy`.
+
 ## Credit
 
 If you publish results that use catsHTM catalogs, cite the catalogs you used and Soumagnac & Ofek (2018), as described in the [catsHTM README](https://github.com/sarhatabaot/catsHTM#credit).
 
 ## Development
 
-See [docs/development.md](docs/development.md) and [AGENTS.md](AGENTS.md).
+See [docs/development.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/development.md) and [AGENTS.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/AGENTS.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE). tomtoolkit is GPL-3.0 and catsHTM-py is Apache-2.0; this plugin depends on both but bundles neither.
+MIT. See [LICENSE](https://github.com/sarhatabaot/tom_catshtm/blob/main/LICENSE). tomtoolkit is GPL-3.0 and catsHTM-py is Apache-2.0; this plugin depends on both but bundles neither.

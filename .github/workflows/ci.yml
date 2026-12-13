@@ -44,6 +44,20 @@ jobs:
           --with pytest --with pytest-django
           pytest
 
+  test-cast-pins:
+    name: test (CAST's pinned versions)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: >
+          uv run --isolated --python 3.12
+          --with 'tomtoolkit==2.22.1' --with 'django==4.2.17'
+          --with 'numpy==1.26.4' --with 'scipy==1.14.1' --with 'astropy==5.3.4'
+          --with 'django-dramatiq==0.11.6' --with 'dramatiq==1.17.1'
+          --with-editable . --with pytest --with pytest-django
+          pytest
+
   build:
     runs-on: ubuntu-latest
     steps:

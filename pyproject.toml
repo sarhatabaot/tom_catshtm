@@ -29,6 +29,9 @@ dependencies = [
 
 [project.urls]
 Source = "https://github.com/sarhatabaot/tom_catshtm"
+Documentation = "https://github.com/sarhatabaot/tom_catshtm#readme"
+Changelog = "https://github.com/sarhatabaot/tom_catshtm/blob/main/CHANGELOG.md"
+Issues = "https://github.com/sarhatabaot/tom_catshtm/issues"
 catsHTM = "https://github.com/sarhatabaot/catsHTM"
 
 [build-system]

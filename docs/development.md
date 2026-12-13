@@ -51,4 +51,11 @@ The CI matrix runs both.
 
 ## Release
 
-Publish `tom-catshtm` to PyPI with `uv build` and `uv publish` (from M5 onward). Pushing and publishing need the maintainer's approval.
+Pushing, tagging and publishing need the maintainer's approval.
+
+Releases are published by `.github/workflows/release.yml`, using PyPI trusted publishing (no tokens). Set this up once: on PyPI and TestPyPI, add a trusted publisher for `sarhatabaot/tom_catshtm` with workflow `release.yml` and environment `pypi` (or `testpypi`), and create those environments in the GitHub repository settings.
+
+1. Set `version` in `pyproject.toml` (then `uv lock`), and move the `Unreleased` entry in `CHANGELOG.md` to the version and date.
+2. Run every check above, plus `uv build` and `uvx twine check --strict dist/*`. Also run the suite against the built wheel with CAST's pins (the `test-cast-pins` CI job, but with `--with dist/*.whl` instead of `--with-editable .`).
+3. Optionally, a dry run: start the Release workflow by hand (Actions → Release → Run workflow), which publishes to TestPyPI. Then try `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ tom-catshtm`.
+4. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`. The workflow checks that the tag matches the version, builds, and publishes to PyPI.

@@ -6,16 +6,15 @@ For substantial parallel development, use separate files in `docs/current-work/`
 
 ## Active tasks
 
-### Task: M5: CAST integration guide and release
+### Task: Release 0.1.0 and CAST adoption
 
-- **Status:** Planned
-- **Owner:** Next agent or contributor
-- **Branch/worktree:** `main` (branch per milestone recommended)
-- **Scope:** `docs/cast.md` (new), `README.md`, `CHANGELOG.md` (new), `pyproject.toml` version, CI release job
-- **Plan:**
-  1. `docs/cast.md`: settings for CAST (`LOCATIONS` on the euclid mount, TOM 2.22, dramatiq or sync), replacing `candidates.gal_association.associate_galaxy` with `tom_catshtm.enrich.associate_galaxy` (both call sites in `candidates/utils.py`; one isn't wrapped in `try`), and what changes in host names (ADR 0005). Check with the user whether `GLADE_for_CAST.csv` was filtered to galaxies with a distance (→ `REQUIRE_DISTANCE`).
-  2. Optionally, a CAST command to backfill `Candidate.host_galaxy` with `find_hosts` in batches (CAST's model, so it lives in CAST, not here).
-  3. `CHANGELOG.md`, version 0.1.0, `uv build`, a TestPyPI dry run. **Publishing and the CAST PR need the user's approval.**
-  4. Possible follow-ups, not yet scheduled: a "Find host galaxy" `target_detail_buttons` action; showing `host_*` extras in the panel.
-- **Blockers:** user approval for publishing and for opening a PR on CAST.
-- **Next step:** draft `docs/cast.md` against CAST's current `candidates/utils.py`.
+- **Status:** Waiting for the maintainer
+- **Owner:** maintainer (publishing); next agent (follow-ups)
+- **Branch/worktree:** `main`
+- **Done:** `docs/cast.md`, `CHANGELOG.md`, `release.yml` (tag → PyPI, manual run → TestPyPI), a `test-cast-pins` CI job, README links that work on PyPI. The built wheel passes the suite with CAST's pins and on TOM 3.x.
+- **Needs approval / the maintainer:**
+  1. Push `main` to GitHub, and check that CI is green.
+  2. Configure PyPI/TestPyPI trusted publishers and the `pypi`/`testpypi` environments (see `docs/development.md`, Release).
+  3. Optionally, a TestPyPI run; then date the CHANGELOG entry and tag `v0.1.0`.
+  4. A PR on CAST following `docs/cast.md`: settings, the import swap, `try` around the existing-candidate call, navbar link, candidate-page slot. Needs the euclid mount path, and whether `GLADE_for_CAST.csv` was filtered to galaxies with a distance (→ `REQUIRE_DISTANCE`).
+- **Possible follow-ups (not scheduled):** a "Find host galaxy" `target_detail_buttons` action; showing `host_*` extras in the panel; GLADEplus text names, which are planned elsewhere.
