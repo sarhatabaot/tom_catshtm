@@ -13,16 +13,28 @@ The design has three layers; see [ADR 0001](decisions/0001-layered-core-and-tom-
 ```
 src/tom_catshtm/
   core/            # Django-free. Config, query service, result types, errors, enrichment profiles
-  apps.py          # TomCatshtmConfig; TOM 3.x integration points
-  settings.py      # settings.CATSHTM → core config
-  views.py, urls.py, templatetags/, templates/tom_catshtm/
+  apps.py          # TomCatshtmConfig; system checks; TOM 3.x integration points (M3)
+  conf.py          # settings.CATSHTM → core config + web/task settings
+  jobs.py          # results cache, pending/done/error outcomes, worker entry point
+  backends/        # sync, django_tasks, dramatiq, dotted-path enqueue functions
+  views.py, urls.py, forms.py, presenters.py, permissions.py, checks.py
+  templatetags/, templates/tom_catshtm/
   dataservice.py   # CatsHTMDataService (TOM 3.x only)
   harvester.py     # CatsHTMHarvester (TOM 2.x and 3.x)
   enrich.py        # write results to TargetExtra
   management/commands/catshtm_crossmatch.py
 ```
 
-Status: M1 is done. `core` is implemented; the Django layer is still only `apps.py`. See `roadmap.md`.
+Status: M2 is done. `core` and the Django app (works on TOM 2.22 and 3.x) are implemented; TOM 3.x integration points are M3. See `roadmap.md`.
+
+### Django layer
+
+- `conf.py`: `PluginSettings.from_mapping(settings.CATSHTM)` splits core keys from web keys (`TASK_BACKEND`, `RESULTS_CACHE`, `RESULT_TTL`, `ERROR_TTL`, `PENDING_TTL`, `POLL_INTERVAL`) and rejects unknown keys. `get_settings()`/`get_service()` are cached and reset on `setting_changed`.
+- `jobs.py`: `Query` (validated, rounded, hashable into a cache key that includes the locations), `Outcome` (pending/done/error), `request_query()`, `execute()` and `run_query_job()` (the worker entry point). See [ADR 0004](decisions/0004-background-work-and-htmx.md) and `background-tasks.md`.
+- `backends/`: enqueue functions for `django_tasks` and `dramatiq`, imported lazily. `tasks.py` lets django-dramatiq discover the actor.
+- `views.py`/`urls.py` (namespace `tom_catshtm`): `cone-search` page, `cone-results` and `target-crossmatch` endpoints returning HTMX partials (status 200, even for errors) or JSON (real status codes). See `htmx.md`.
+- `templatetags/catshtm_tags.py`: `{% catshtm_crossmatch target [catalogs] %}`. `permissions.py`: `get_visible_target()`, which uses `targets_for_user` on 3.x and guardian `view_target` on 2.x.
+- `checks.py`: system checks E001 (invalid `CATSHTM`), E002 (bad `TASK_BACKEND`), E003 (unknown `RESULTS_CACHE`), W001 (queue with a non-shared cache).
 
 ### Core API (`tom_catshtm.core`)
 
@@ -60,3 +72,4 @@ See [ADR 0002](decisions/0002-support-tom-2-and-3.md).
 - [0001: Layered core and TOM layer](decisions/0001-layered-core-and-tom-layer.md)
 - [0002: Support TOM 2.22 and 3.x](decisions/0002-support-tom-2-and-3.md)
 - [0003: Degrees/arcsec at the boundary; `match_objects` as the query path](decisions/0003-units-and-query-path.md)
+- [0004: Background work through a shared results cache, and HTMX partials](decisions/0004-background-work-and-htmx.md)

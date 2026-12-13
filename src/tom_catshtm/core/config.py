@@ -25,7 +25,7 @@ DEFAULT_MAX_RADIUS_ARCSEC = 3600.0
 # characters real catalog names use, so a name can never escape a location.
 _CATALOG_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_+\-]{0,63}$")
 
-_KEYS = {"LOCATIONS", "CACHE_DIR", "CATALOGS", "VERIFY_TLS", "MAX_RADIUS_ARCSEC"}
+CONFIG_KEYS = frozenset({"LOCATIONS", "CACHE_DIR", "CATALOGS", "VERIFY_TLS", "MAX_RADIUS_ARCSEC"})
 
 
 def validate_catalog_name(name: object) -> str:
@@ -102,10 +102,10 @@ class CatsHTMConfig:
             return cls()
         if not isinstance(mapping, Mapping):
             raise ConfigurationError(f"CATSHTM must be a dict, not {type(mapping).__name__}")
-        unknown = sorted(set(mapping) - _KEYS)
+        unknown = sorted(set(mapping) - CONFIG_KEYS)
         if unknown:
             raise ConfigurationError(
-                f"CATSHTM has unknown keys {unknown}; expected some of {sorted(_KEYS)}"
+                f"CATSHTM has unknown keys {unknown}; expected some of {sorted(CONFIG_KEYS)}"
             )
         kwargs: dict[str, Any] = {}
         if "LOCATIONS" in mapping:

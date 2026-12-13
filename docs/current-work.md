@@ -6,18 +6,19 @@ For substantial parallel development, use separate files in `docs/current-work/`
 
 ## Active tasks
 
-### Task: M2: Django app (TOM 2.22 and 3.x)
+### Task: M3: TOM 3.x integration points
 
 - **Status:** Planned
 - **Owner:** Next agent or contributor
 - **Branch/worktree:** `main` (branch per milestone recommended)
-- **Scope:** `src/tom_catshtm/{settings,checks,views,urls}.py`, `templatetags/catshtm_tags.py`, `templates/tom_catshtm/`, `tests/settings.py`, `tests/web/`
+- **Scope:** `apps.py`, `dataservice.py`, `harvester.py`, `templates/tom_catshtm/partials/`, `tests/web/`
 - **Plan:**
-  1. `settings.py`: `get_config()` / `get_service()` built from `settings.CATSHTM` through `CatsHTMConfig.from_mapping`, cached and reset on Django's `setting_changed` signal.
-  2. A Django system check that reports an invalid `CATSHTM` at startup as a check error.
-  3. `urls.py` (`app_name = "tom_catshtm"`): a cone-search page (RA/Dec/radius/catalog form, offering only the configured catalogs), and a target endpoint `target/<pk>/` returning the results partial (HTML) or JSON (`?format=json`).
-  4. Views require login and respect TOM's target permissions (guardian). Check how 2.22 and 3.x differ here. `core` errors become messages in the partial, never 500s.
-  5. `{% catshtm_crossmatch target %}` renders a panel that loads the partial with plain `fetch` (no htmx dependency). The markup must work under both Bootstrap 4 (TOM 2.x) and Bootstrap 5 (TOM 3.x).
-  6. Test settings that load TOM's apps on both lines (3.x has `tom_common.default_settings`; 2.22 doesn't), with view and template-tag tests that use a fake service or the synthetic catalog fixture.
-- **Blockers:** confirm that CAST runs Python 3.12.
-- **Next step:** `settings.py` + system check, then test settings with the TOM apps.
+  1. `target_detail_tabs()`: a "catsHTM" tab whose partial reuses `crossmatch_panel.html` (context through a templatetag path, `crossmatch_panel_context`).
+  2. `include_url_paths()`: mount `tom_catshtm.urls` at `catshtm/` on 3.x. Check how this interacts with a TOM that also includes the URLs manually, and with the test URLconf.
+  3. `nav_items()`: a "catsHTM" link to the cone-search page.
+  4. `data_services()`: `CatsHTMDataService` (form: RA/Dec/radius/catalog; `query_service`, `query_targets`, `to_target`, `build_query_parameters_from_target`), reading `CATSHTM`. Check how TOM 3.x's DataService views call these before building.
+  5. `harvester_classes()` and `TOM_HARVESTER_CLASSES` on 2.x: `CatsHTMHarvester`, with the term "ra dec [radius]" → nearest source → Target.
+  6. Consider an `/api/` JSON route (`api_urls`) so API clients get real 403s.
+  7. Tests on 3.x for each integration point; on 2.x, check that they are inert.
+- **Blockers:** none.
+- **Next step:** read TOM 3.2.1's `tom_dataservices` views and forms (how `query_service` results are rendered and turned into targets).

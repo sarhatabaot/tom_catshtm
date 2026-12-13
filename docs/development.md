@@ -37,7 +37,9 @@ The CI matrix runs both.
 
 ## Test settings and data
 
-- `tests/settings.py` is the Django settings module (`DJANGO_SETTINGS_MODULE` is set in `pyproject.toml`).
+- `tests/settings.py` is the Django settings module (`DJANGO_SETTINGS_MODULE` is set in `pyproject.toml`). It boots TOM 3.x from `tom_common.default_settings`, or TOM 2.22 from that version's template app list, with `ROOT_URLCONF = tests.urls` and no observation facilities.
+- `tests/conftest.py` builds the synthetic catalog and resets catsHTM, plugin settings and the cache between tests. `tests/web/conftest.py` adds `catshtm_settings`, `set_catshtm(...)`, users and a permissioned target.
+- Type checking uses `django-types` (stubs only) with BasedPyright.
 - Integration tests build a small catsHTM catalog in `tmp_path` with `catsHTM.create_catalog`, with no network and no mount.
 - `e2e` tests read real catalog data and only run when enabled: `CATSHTM_E2E=1` uses the wao-data default (needs network), and `CATSHTM_E2E_DIR=/path` uses a local copy (for example the euclid mount).
 

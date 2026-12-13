@@ -1,0 +1,28 @@
+{% comment %}
+catsHTM panel for a target page: one HTMX-loaded section per catalog.
+Rendered by {% load catshtm_tags %}{% catshtm_crossmatch target %}.
+{% endcomment %}
+<div class="card mb-3 catshtm-panel" id="catshtm-target-{{ target.pk }}">
+  <div class="card-header">catsHTM catalogs</div>
+  <div class="card-body">
+    {% if not has_position %}
+      <p class="text-muted mb-0">This target has no RA/Dec to search around.</p>
+    {% else %}
+      {% for catalog in catalogs %}
+        <h6 class="{% if not forloop.first %}mt-3{% endif %}">
+          {{ catalog.name }} <small class="text-muted">within {{ catalog.radius|floatformat:"-3" }}″</small>
+        </h6>
+        <div class="catshtm-slot" hx-get="{{ catalog.url }}" hx-trigger="load" hx-swap="innerHTML">
+          <p class="text-muted mb-0">
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading…
+          </p>
+          <noscript><a href="{{ catalog.url }}&amp;format=json">Results as JSON</a></noscript>
+        </div>
+      {% endfor %}
+    {% endif %}
+    <p class="small text-muted mt-3 mb-0">
+      Via <a href="https://github.com/sarhatabaot/catsHTM" target="_blank" rel="noopener">catsHTM</a>.
+      If you publish these results, please <a href="https://github.com/sarhatabaot/catsHTM#credit" target="_blank" rel="noopener">credit the catalogs</a>.
+    </p>
+  </div>
+</div>

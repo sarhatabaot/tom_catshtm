@@ -7,14 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import SynthCatalog
 from tom_catshtm.core import (
     CatalogNotFound,
     CatalogUnavailable,
     CatsHTMConfig,
     CatsHTMService,
 )
-
-from .conftest import SynthCatalog
 
 
 def make_service(*locations: Path | str, radius: float = 30.0) -> CatsHTMService:

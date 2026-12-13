@@ -1,0 +1,45 @@
+{% comment %}
+catsHTM results partial: pending (polls itself with HTMX), error, or a results table.
+Markup uses classes common to Bootstrap 4 (TOM 2.x) and Bootstrap 5 (TOM 3.x).
+Context: see tom_catshtm.views.results_context.
+{% endcomment %}
+{% if outcome.status == "pending" %}
+<div class="catshtm-results catshtm-pending"
+     hx-get="{{ poll_url }}" hx-trigger="load delay:{{ poll_interval }}s" hx-swap="outerHTML">
+  <p class="text-muted mb-0">
+    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+    Searching {{ query.catalog }} within {{ query.radius_arcsec|floatformat:"-3" }}″…
+    {% if slow %}<br><small>Still queued after {{ waited_seconds }} s. Is a task worker running?</small>{% endif %}
+  </p>
+  <noscript><a href="">Reload</a> to check for results.</noscript>
+</div>
+{% elif outcome.status == "error" %}
+<div class="catshtm-results catshtm-error alert {% if outcome.error_kind == 'invalid' %}alert-warning{% else %}alert-danger{% endif %} mb-0" role="alert">
+  {{ outcome.message }}
+</div>
+{% else %}
+<div class="catshtm-results catshtm-done">
+  {% with match=outcome.match %}
+  <p class="small text-muted mb-1">
+    {{ match.n_within }} source{{ match.n_within|pluralize }} in {{ match.catalog }}
+    within {{ match.radius_arcsec|floatformat:"-3" }}″ of
+    ({{ match.ra|floatformat:6 }}, {{ match.dec|floatformat:6 }}).
+  </p>
+  {% if table.rows %}
+  <div class="table-responsive">
+    <table class="table table-sm table-striped mb-0">
+      <thead><tr>{% for header in table.headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in table.rows %}
+        <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if table.hidden_columns %}
+  <p class="small text-muted mb-0">{{ table.hidden_columns }} unnamed column{{ table.hidden_columns|pluralize }} hidden; request <code>?format=json</code> for every column.</p>
+  {% endif %}
+  {% endif %}
+  {% endwith %}
+</div>
+{% endif %}

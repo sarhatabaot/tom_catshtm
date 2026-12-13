@@ -16,6 +16,7 @@ import threading
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from types import MappingProxyType
+from typing import Any
 
 import catsHTM
 import numpy as np
@@ -104,6 +105,16 @@ def _positions(
     return ra_arr, dec_arr
 
 
+def check_position(ra: Any, dec: Any) -> tuple[float, float]:
+    """Validate one position in degrees and return it as floats; raise :class:`InvalidQuery`."""
+    if isinstance(ra, bool) or isinstance(dec, bool) or ra is None or dec is None:
+        raise InvalidQuery("ra and dec must be numbers in degrees")
+    ra_arr, dec_arr = _positions(ra, dec)
+    if ra_arr.shape != (1,):
+        raise InvalidQuery("expected one position")
+    return float(ra_arr[0]), float(dec_arr[0])
+
+
 class CatsHTMService:
     """Cone searches and cross-matches against catsHTM catalogs.
 
@@ -182,6 +193,11 @@ class CatsHTMService:
                 )[name]
             results[name] = _to_matches(name, array, ra_arr, dec_arr, radii[name])
         return results
+
+    def resolve(self, catalog: str | None, radius_arcsec: float | None) -> tuple[str, float]:
+        """The validated catalog name and radius a query would use (defaults applied)."""
+        name = validate_catalog_name(catalog or self.config.default_catalog)
+        return name, self._radius(name, radius_arcsec)
 
     def _catalog_names(self, catalogs: str | Sequence[str] | None) -> list[str]:
         if catalogs is None:

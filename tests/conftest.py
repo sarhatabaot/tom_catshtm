@@ -1,4 +1,4 @@
-"""Fixtures for the core tests: a small real catsHTM catalog with known sources."""
+"""Shared fixtures: a small real catsHTM catalog with known sources, and clean state."""
 
 from __future__ import annotations
 
@@ -80,3 +80,19 @@ def _reset_catshtm_locations() -> Iterator[None]:
     service_module._reset_locations()
     yield
     service_module._reset_locations()
+
+
+@pytest.fixture(autouse=True)
+def _clean_plugin_state() -> Iterator[None]:
+    """Fresh plugin settings, backend resolution and results cache for every test."""
+    from django.core.cache import caches
+
+    from tom_catshtm import backends, conf
+
+    conf.get_settings.cache_clear()
+    backends.resolve.cache_clear()
+    caches["default"].clear()
+    yield
+    conf.get_settings.cache_clear()
+    backends.resolve.cache_clear()
+    caches["default"].clear()

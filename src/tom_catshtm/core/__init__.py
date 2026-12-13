@@ -23,7 +23,7 @@ from .errors import (
     InvalidQuery,
 )
 from .results import CatalogMatch, CatalogSource
-from .service import CatsHTMService
+from .service import CatsHTMService, check_position
 
 __all__ = [
     "DEFAULT_CACHE_DIR",
@@ -39,5 +39,6 @@ __all__ = [
     "CatsHTMService",
     "ConfigurationError",
     "InvalidQuery",
+    "check_position",
     "validate_catalog_name",
 ]

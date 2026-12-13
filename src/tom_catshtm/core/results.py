@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any
 
 
@@ -37,6 +38,17 @@ class CatalogSource:
             "distance_arcsec": self.distance_arcsec,
             "columns": dict(self.columns),
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CatalogSource:
+        """Inverse of :meth:`to_dict`."""
+        return cls(
+            catalog=str(data["catalog"]),
+            ra=float(data["ra"]),
+            dec=float(data["dec"]),
+            distance_arcsec=float(data["distance_arcsec"]),
+            columns=MappingProxyType(dict(data["columns"])),
+        )
 
 
 @dataclass(frozen=True)
@@ -77,6 +89,19 @@ class CatalogMatch:
             "units": dict(self.units),
             "sources": [source.to_dict() for source in self.sources],
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CatalogMatch:
+        """Inverse of :meth:`to_dict`, e.g. for results stored in a cache by a worker."""
+        return cls(
+            catalog=str(data["catalog"]),
+            ra=float(data["ra"]),
+            dec=float(data["dec"]),
+            radius_arcsec=float(data["radius_arcsec"]),
+            sources=tuple(CatalogSource.from_dict(s) for s in data["sources"]),
+            n_within=int(data["n_within"]),
+            units=MappingProxyType(dict(data["units"])),
+        )
 
 
 def clean_value(value: float) -> float | None:
