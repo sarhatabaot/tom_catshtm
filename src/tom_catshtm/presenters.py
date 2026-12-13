@@ -5,7 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .core import CatalogMatch
+import astropy.units as u
+from astropy.coordinates import Angle
+
+from .core import CatalogMatch, CatalogSource
 
 # catsHTM names columns it has no name for col0, col1, ...; they are hidden by default.
 _GENERIC = re.compile(r"^col\d+$")
@@ -46,3 +49,23 @@ def result_table(match: CatalogMatch) -> ResultTable:
     ]
     hidden = sum(1 for name in names if _GENERIC.match(name))
     return ResultTable(headers=headers, rows=rows, hidden_columns=hidden)
+
+
+def source_name(catalog: str, ra: float, dec: float) -> str:
+    """An IAU-style name for a catalog source, e.g. ``GLADEplus J130947.71-232301.8``."""
+    ra_text = Angle(ra, u.deg).to_string(unit=u.hour, sep="", precision=2, pad=True)
+    dec_text = Angle(dec, u.deg).to_string(
+        unit=u.deg, sep="", precision=1, alwayssign=True, pad=True
+    )
+    return f"{catalog} J{ra_text}{dec_text}"
+
+
+def named_columns(source: CatalogSource) -> dict[str, float | None]:
+    """The source's catalog columns, without RA/Dec and catsHTM's unnamed ``colN``."""
+    names = list(source.columns)
+    coordinates = set(names[:2])  # catsHTM's first two columns are RA and Dec
+    return {
+        name: value
+        for name, value in source.columns.items()
+        if name not in coordinates and not _GENERIC.match(name)
+    }

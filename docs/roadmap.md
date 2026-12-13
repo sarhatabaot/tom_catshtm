@@ -2,7 +2,7 @@
 
 ## Current focus
 
-M3: TOM 3.x integration points (target tab, URLs, nav, DataService, harvester).
+M4: GLADEplus host-galaxy enrichment, TargetExtra writer, bulk cross-match command.
 
 ## Planned milestones
 
@@ -11,7 +11,7 @@ M3: TOM 3.x integration points (target tab, URLs, nav, DataService, harvester).
 | M0 Scaffolding | uv package, Ruff/BasedPyright/pytest-django, agent docs, ADRs, CI matrix (TOM 2.22 + 3.x) | Done |
 | M1 Core service | `core`: `CatsHTMConfig`, `cone_search`, `nearest`, `match_many`, `list_catalogs`; result types; error mapping; tests on a synthetic catalog built with `create_catalog` | Done |
 | M2 Django app | `settings.CATSHTM` loader, views/URLs (HTML partial + JSON), `{% catshtm_crossmatch target %}`, panel templates; works on TOM 2.22 and 3.x; HTMX partials with polling; background queries (sync, django-tasks, dramatiq, dotted path) through a shared results cache | Done |
-| M3 TOM 3.x integration | `target_detail_tabs`, `include_url_paths`, `nav_items`, `CatsHTMDataService`, `CatsHTMHarvester` | Not started |
+| M3 TOM integration | `target_detail_tabs`, `include_url_paths`, `nav_items`, `CatsHTMDataService`, `CatsHTMHarvester`, REST API on `/api/` | Done |
 | M4 Enrichment | GLADEplus host-galaxy profile (replaces CAST's `associate_galaxy`: name, d_L, z), TargetExtra writer, `catshtm_crossmatch` management command | Not started |
 | M5 Docs and release | README, CAST integration guide, CHANGELOG, PyPI release; CAST PR (with approval) | Not started |
 
@@ -29,7 +29,7 @@ From reading the catsHTM-py source (public API in `catsHTM/script.py`):
 ## Risks and dependencies
 
 - **Python on CAST:** confirmed Python 3.12 (2026-12-13), which is required.
-- **JSON 403s in a TOM** are redirected to login by TOM's `Raise403Middleware`; an `/api/` route (TOM 3.x `api_urls`/DRF) would fix this for API clients.
+- **403s on TOM 2.22** are redirected to login by `Raise403Middleware`, even under `/api/`. TOM 3.x leaves `/api/` alone, so its API clients get real 403s.
 - **GLADEplus column names:** catsHTM-py 0.6.0's registry names only 6 of GLADEplus's 35 columns (`ra`, `dec`, `pgc`, `z_helio`, `d_l`, `dist_flag`); the rest come back as `col2…col34` with no units. CAST shows text IDs (GWGC, HyperLEDA, 2MASS, wiseX, SDSS-DR16Q), which catsHTM can't hold. M4 will use PGC numbers, unless the catsHTM-py registry names more columns upstream.
 - **Process-global `set_locations`** under mod_wsgi/gevent: mitigated in `core` (see architecture).
 
@@ -38,3 +38,4 @@ From reading the catsHTM-py source (public API in `catsHTM/script.py`):
 - M0 Scaffolding (2026-12-13).
 - M1 Core service (2026-12-13).
 - M2 Django app with HTMX and background tasks (2026-12-13).
+- M3 TOM integration points and REST API (2026-12-13).

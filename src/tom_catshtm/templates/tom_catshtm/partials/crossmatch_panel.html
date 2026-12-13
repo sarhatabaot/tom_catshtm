@@ -12,7 +12,7 @@ Rendered by {% load catshtm_tags %}{% catshtm_crossmatch target %}.
         <h6 class="{% if not forloop.first %}mt-3{% endif %}">
           {{ catalog.name }} <small class="text-muted">within {{ catalog.radius|floatformat:"-3" }}″</small>
         </h6>
-        <div class="catshtm-slot" hx-get="{{ catalog.url }}" hx-trigger="load" hx-swap="innerHTML">
+        <div class="catshtm-slot" hx-get="{{ catalog.url }}" hx-trigger="{{ trigger|default:'load' }}" hx-swap="innerHTML">
           <p class="text-muted mb-0">
             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading…
           </p>

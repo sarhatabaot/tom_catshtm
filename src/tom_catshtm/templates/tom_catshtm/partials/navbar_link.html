@@ -1,0 +1,7 @@
+{# catsHTM navbar link (TOM 2.x and 3.x). "url … as" never raises, so a TOM without the URLs just hides the link. #}
+{% url 'tom_catshtm:cone-search' as catshtm_url %}
+{% if catshtm_url %}
+<li class="nav-item">
+  <a class="nav-link{% if request.resolver_match.namespace == 'tom_catshtm' %} active{% endif %}" href="{{ catshtm_url }}">catsHTM</a>
+</li>
+{% endif %}

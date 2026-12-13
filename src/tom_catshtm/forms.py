@@ -19,7 +19,7 @@ class ConeSearchForm(forms.Form):
         max_value=90.0,
         widget=forms.NumberInput({"step": "any"}),
     )
-    catalog = forms.ChoiceField(label="Catalog")
+    catalog = forms.ChoiceField(label="Catalog", required=False)  # empty: the default
     radius = forms.FloatField(
         label="Radius (arcsec)",
         required=False,

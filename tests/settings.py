@@ -26,6 +26,7 @@ try:
         *TOMTOOLKIT_AUTHENTICATION_BACKENDS,
     ]
     TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
+    CRISPY_TEMPLATE_PACK = "bootstrap5"  # set by a generated TOM settings.py, not defaults
 except ImportError:  # TOM 2.22
     TOM_VERSION = 2
     INSTALLED_APPS = [

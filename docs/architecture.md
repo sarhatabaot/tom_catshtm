@@ -13,19 +13,19 @@ The design has three layers; see [ADR 0001](decisions/0001-layered-core-and-tom-
 ```
 src/tom_catshtm/
   core/            # Django-free. Config, query service, result types, errors, enrichment profiles
-  apps.py          # TomCatshtmConfig; system checks; TOM 3.x integration points (M3)
+  apps.py          # TomCatshtmConfig: URLs, nav link, target tab, DataService, harvester
   conf.py          # settings.CATSHTM → core config + web/task settings
   jobs.py          # results cache, pending/done/error outcomes, worker entry point
   backends/        # sync, django_tasks, dramatiq, dotted-path enqueue functions
-  views.py, urls.py, forms.py, presenters.py, permissions.py, checks.py
+  views.py, urls.py, api.py, forms.py, presenters.py, permissions.py, checks.py
   templatetags/, templates/tom_catshtm/
   dataservice.py   # CatsHTMDataService (TOM 3.x only)
   harvester.py     # CatsHTMHarvester (TOM 2.x and 3.x)
-  enrich.py        # write results to TargetExtra
-  management/commands/catshtm_crossmatch.py
+  enrich.py        # write results to TargetExtra (M4)
+  management/commands/catshtm_crossmatch.py  # (M4)
 ```
 
-Status: M2 is done. `core` and the Django app (works on TOM 2.22 and 3.x) are implemented; TOM 3.x integration points are M3. See `roadmap.md`.
+Status: M3 is done. `core`, the Django app and the TOM integration points are implemented; enrichment is M4. See `roadmap.md`.
 
 ### Django layer
 
@@ -33,6 +33,10 @@ Status: M2 is done. `core` and the Django app (works on TOM 2.22 and 3.x) are im
 - `jobs.py`: `Query` (validated, rounded, hashable into a cache key that includes the locations), `Outcome` (pending/done/error), `request_query()`, `execute()` and `run_query_job()` (the worker entry point). See [ADR 0004](decisions/0004-background-work-and-htmx.md) and `background-tasks.md`.
 - `backends/`: enqueue functions for `django_tasks` and `dramatiq`, imported lazily. `tasks.py` lets django-dramatiq discover the actor.
 - `views.py`/`urls.py` (namespace `tom_catshtm`): `cone-search` page, `cone-results` and `target-crossmatch` endpoints returning HTMX partials (status 200, even for errors) or JSON (real status codes). See `htmx.md`.
+- `api.py`: DRF viewsets registered on TOM's `SharedAPIRootRouter` from `urls.py` (`/api/catshtm/cone/`, `/api/catshtm/targets/<pk>/`). Same JSON and status codes as the HTML endpoints; `views.cone_outcome`/`target_outcome` are shared.
+- `apps.py` integration points: `include_url_paths` (`catshtm/`; read by `tom_common.urls` on 2.22 and 3.x), `nav_items` (template paths on 2.22, dicts on 3.x), `target_detail_tabs` (3.x; `target_tab.html` with `hx-trigger="intersect once"`), `data_services` (3.x) and `harvester_classes` (`tom_catalogs`, both lines).
+- `dataservice.py`: `CatsHTMDataService` for TOM 3.x's `tom_dataservices`; imported only through `data_services`. It queries synchronously, as `RunQueryView` expects, and maps plugin errors to `QueryServiceError`. No `build_query_parameters_from_target`, so it isn't offered for reduced-data updates.
+- `harvester.py`: `CatsHTMHarvester` parses `[CATALOG:] RA Dec [radius]` (degrees or sexagesimal) and makes the nearest source a target. `presenters.source_name` names sources (`GLADEplus J130947.71-232301.8`) for both.
 - `templatetags/catshtm_tags.py`: `{% catshtm_crossmatch target [catalogs] %}`. `permissions.py`: `get_visible_target()`, which uses `targets_for_user` on 3.x and guardian `view_target` on 2.x.
 - `checks.py`: system checks E001 (invalid `CATSHTM`), E002 (bad `TASK_BACKEND`), E003 (unknown `RESULTS_CACHE`), W001 (queue with a non-shared cache).
 
@@ -55,8 +59,8 @@ Status: M2 is done. `core` and the Django app (works on TOM 2.22 and 3.x) are im
 
 | TOM | Django | Python | Target-detail panel | URLs |
 |---|---|---|---|---|
-| 2.22.x (CAST) | 4.2 | 3.12 | `{% catshtm_crossmatch target %}` template tag | manual `include('tom_catshtm.urls')` |
-| 3.x | 5.2 | 3.12, 3.13 | `target_detail_tabs` | `include_url_paths` |
+| 2.22.x (CAST) | 4.2 | 3.12 | `{% catshtm_crossmatch target %}` template tag | `include_url_paths` |
+| 3.x | 5.2 | 3.12, 3.13 | `target_detail_tabs` (or the tag) | `include_url_paths` |
 
 See [ADR 0002](decisions/0002-support-tom-2-and-3.md).
 

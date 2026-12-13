@@ -4,12 +4,14 @@ TOM Toolkit loads [htmx](https://htmx.org) on every page (`tom_common/base.html`
 
 ## Endpoints
 
-All of them need a logged-in user. Add `?format=json` (or send `Accept: application/json` without `HX-Request`) for JSON.
+All of them need a logged-in user. Add `?format=json` (or send `Accept: application/json` without `HX-Request`) for JSON. Programs should use the same JSON from the REST API instead: `/api/catshtm/cone/` and `/api/catshtm/targets/<pk>/` (see the README).
 
-| URL name (`tom_catshtm:`…) | Path (under your include) | Query string |
+TOM mounts these at `catshtm/` through the app's `include_url_paths`, on TOM 2.22 and 3.x.
+
+| URL name (`tom_catshtm:`…) | Path | Query string |
 |---|---|---|
 | `cone-search` | `catshtm/` | page with a form; `ra`, `dec`, `catalog`, `radius` show results without JavaScript |
-| `cone-results` | `catshtm/results/` | `ra`, `dec` (deg), `catalog` (one of `CATSHTM["CATALOGS"]`), optional `radius` (arcsec) |
+| `cone-results` | `catshtm/results/` | `ra`, `dec` (deg), optional `catalog` (one of `CATSHTM["CATALOGS"]`; default the first), optional `radius` (arcsec) |
 | `target-crossmatch` | `catshtm/target/<pk>/` | optional `catalog`, `radius`; requires permission to view the target |
 
 A partial is one of three states, and its root element always carries a class you can style or test for:
@@ -57,7 +59,7 @@ Any element can load results. For example, a "Find host" button on a candidate r
 
 `hx-swap="innerHTML"` on the outer target matters: the pending partial replaces *itself* (`outerHTML`) while it polls, so the slot you own stays in place.
 
-## Example 3: load when scrolled into view
+## Example 3: load when scrolled into view (as the TOM 3.x tab does)
 
 On long lists, query only the rows the user actually sees:
 
@@ -112,6 +114,6 @@ A `202` with `{"status": "pending", "waited_seconds": …}` means "ask again sho
 
 ## Notes
 
-- **Permissions:** in a TOM, TOM's `Raise403Middleware` turns 403s outside `/api/` into a redirect to the login page. The target endpoint therefore answers HTMX requests itself with an error partial (status 200), so a login page is never swapped into a slot. Plain and JSON requests get TOM's usual redirect.
+- **Permissions:** in a TOM, TOM's `Raise403Middleware` turns 403s outside `/api/` into a redirect to the login page. The target endpoint therefore answers HTMX requests itself with an error partial (status 200), so a login page is never swapped into a slot. Plain and JSON requests get TOM's usual redirect. On TOM 3.x the REST API under `/api/` returns real 403s; TOM 2.22 redirects those too.
 - **No JavaScript:** the cone-search page works as a plain GET form. The target panel shows a JSON link in `<noscript>`.
 - **Bootstrap:** the partials only use classes that exist in both Bootstrap 4 (TOM 2.x) and Bootstrap 5 (TOM 3.x).

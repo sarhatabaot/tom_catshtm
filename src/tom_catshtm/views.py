@@ -1,5 +1,7 @@
 """Cone-search page and results endpoints (HTML partials for HTMX, or JSON).
 
+The same results are available from TOM's REST API (see :mod:`tom_catshtm.api`).
+
 Results endpoints always answer quickly: a finished result, an error message, or a
 *pending* partial that re-requests itself every ``POLL_INTERVAL`` seconds (HTMX
 ``hx-trigger="load delay:..."``) until a worker has stored the result. See
@@ -69,12 +71,54 @@ def results_context(outcome: Outcome, query: Query | None, poll_url: str) -> dic
     }
 
 
+def json_status(outcome: Outcome) -> int:
+    """The HTTP status for ``outcome`` in JSON responses."""
+    key = outcome.status if outcome.status != "error" else (outcome.error_kind or "internal")
+    return _JSON_STATUS.get(key, 500)
+
+
+def invalid_outcome(message: str) -> Outcome:
+    return Outcome(status="error", error_kind="invalid", message=message)
+
+
+def cone_outcome(params: Any) -> tuple[Outcome, Query | None]:
+    """Run or look up the cone search described by ``params`` (a QueryDict or dict)."""
+    form = ConeSearchForm(params)
+    if not form.is_valid():
+        return invalid_outcome(_form_errors(form)), None
+    data = form.cleaned_data
+    try:
+        query = Query.build(data["ra"], data["dec"], data["catalog"], data["radius"])
+    except InvalidQuery as exc:
+        return invalid_outcome(str(exc)), None
+    return request_query(query), query
+
+
+def target_outcome(user: Any, pk: int, params: Any) -> tuple[Outcome, Query | None]:
+    """Run or look up the search around target ``pk``.
+
+    Raises ``Http404`` or ``PermissionDenied`` like TOM's target page.
+    """
+    target = get_visible_target(user, pk)
+    form = TargetCrossmatchForm(params)
+    if not form.is_valid():
+        return invalid_outcome(_form_errors(form)), None
+    if target.ra is None or target.dec is None:
+        return invalid_outcome("This target has no RA/Dec to search around."), None
+    try:
+        query = Query.build(
+            target.ra, target.dec, form.cleaned_data["catalog"], form.cleaned_data["radius"]
+        )
+    except InvalidQuery as exc:
+        return invalid_outcome(str(exc)), None
+    return request_query(query), query
+
+
 def respond(
     request: HttpRequest, outcome: Outcome, query: Query | None, poll_url: str
 ) -> HttpResponse:
     if wants_json(request):
-        key = outcome.status if outcome.status != "error" else (outcome.error_kind or "internal")
-        return JsonResponse(outcome.to_json(), status=_JSON_STATUS.get(key, 500))
+        return JsonResponse(outcome.to_json(), status=json_status(outcome))
     return render(request, RESULTS_TEMPLATE, results_context(outcome, query, poll_url))
 
 
@@ -89,11 +133,6 @@ def forbidden(request: HttpRequest, message: str) -> HttpResponse:
     response = render(request, RESULTS_TEMPLATE, results_context(outcome, None, ""))
     response.status_code = 403
     return response
-
-
-def invalid(request: HttpRequest, message: str) -> HttpResponse:
-    outcome = Outcome(status="error", error_kind="invalid", message=message)
-    return respond(request, outcome, None, "")
 
 
 def _form_errors(form: Any) -> str:
@@ -137,15 +176,8 @@ class ConeResultsView(LoginRequiredMixin, View):
     """Results of a cone search: ``?ra=&dec=&catalog=&radius=`` (partial or JSON)."""
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        form = ConeSearchForm(request.GET)
-        if not form.is_valid():
-            return invalid(request, _form_errors(form))
-        data = form.cleaned_data
-        try:
-            query = Query.build(data["ra"], data["dec"], data["catalog"], data["radius"])
-        except InvalidQuery as exc:
-            return invalid(request, str(exc))
-        return respond(request, request_query(query), query, results_url(query))
+        outcome, query = cone_outcome(request.GET)
+        return respond(request, outcome, query, "" if query is None else results_url(query))
 
 
 class TargetCrossmatchView(LoginRequiredMixin, View):
@@ -156,18 +188,7 @@ class TargetCrossmatchView(LoginRequiredMixin, View):
 
     def get(self, request: HttpRequest, pk: int) -> HttpResponse:
         try:
-            target = get_visible_target(request.user, pk)
+            outcome, query = target_outcome(request.user, pk, request.GET)
         except PermissionDenied as exc:
             return forbidden(request, str(exc))
-        form = TargetCrossmatchForm(request.GET)
-        if not form.is_valid():
-            return invalid(request, _form_errors(form))
-        if target.ra is None or target.dec is None:
-            return invalid(request, "This target has no RA/Dec to search around.")
-        try:
-            query = Query.build(
-                target.ra, target.dec, form.cleaned_data["catalog"], form.cleaned_data["radius"]
-            )
-        except InvalidQuery as exc:
-            return invalid(request, str(exc))
-        return respond(request, request_query(query), query, request.get_full_path())
+        return respond(request, outcome, query, request.get_full_path())

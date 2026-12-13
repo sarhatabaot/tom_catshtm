@@ -6,19 +6,18 @@ For substantial parallel development, use separate files in `docs/current-work/`
 
 ## Active tasks
 
-### Task: M3: TOM 3.x integration points
+### Task: M4: GLADEplus host-galaxy enrichment
 
 - **Status:** Planned
 - **Owner:** Next agent or contributor
 - **Branch/worktree:** `main` (branch per milestone recommended)
-- **Scope:** `apps.py`, `dataservice.py`, `harvester.py`, `templates/tom_catshtm/partials/`, `tests/web/`
+- **Scope:** `core/` (an enrichment profile), `enrich.py`, `management/commands/catshtm_crossmatch.py`, `tests/`
 - **Plan:**
-  1. `target_detail_tabs()`: a "catsHTM" tab whose partial reuses `crossmatch_panel.html` (context through a templatetag path, `crossmatch_panel_context`).
-  2. `include_url_paths()`: mount `tom_catshtm.urls` at `catshtm/` on 3.x. Check how this interacts with a TOM that also includes the URLs manually, and with the test URLconf.
-  3. `nav_items()`: a "catsHTM" link to the cone-search page.
-  4. `data_services()`: `CatsHTMDataService` (form: RA/Dec/radius/catalog; `query_service`, `query_targets`, `to_target`, `build_query_parameters_from_target`), reading `CATSHTM`. Check how TOM 3.x's DataService views call these before building.
-  5. `harvester_classes()` and `TOM_HARVESTER_CLASSES` on 2.x: `CatsHTMHarvester`, with the term "ra dec [radius]" → nearest source → Target.
-  6. Consider an `/api/` JSON route (`api_urls`) so API clients get real 403s.
-  7. Tests on 3.x for each integration point; on 2.x, check that they are inert.
-- **Blockers:** none.
-- **Next step:** read TOM 3.2.1's `tom_dataservices` views and forms (how `query_service` results are rendered and turned into targets).
+  1. Read CAST's `candidates/gal_association.associate_galaxy`: what it returns (name, d_L, z), its radius and its rule for picking a host, so the profile can replace it.
+  2. `core`: a GLADEplus host profile on top of `match_many(nearest=True)`, giving `HostGalaxy(pgc, z_helio, d_l_mpc, dist_flag, distance_arcsec)`. Decide on a selection rule beyond "nearest" (for example, require `d_l`); write an ADR if it differs from CAST.
+  3. `enrich.py`: write the profile as TargetExtras (keys such as `GLADEplus.pgc`, the same convention as the DataService), idempotent and in one transaction per target.
+  4. `manage.py catshtm_crossmatch [--catalog] [--radius] [--targets pks|--all] [--dry-run]`: bulk, batched through `match_many`; never from requests.
+  5. Optionally, a `target_detail_buttons` entry or a POST endpoint to enrich one target from the panel.
+  6. Tests on the synthetic catalog (add `dist_flag`, NaN `d_l` cases); an e2e check on NGC 4993.
+- **Blockers:** text IDs (GWGC, HyperLEDA, 2MASS) are not in catsHTM-py 0.6.0's GLADEplus registry (see roadmap risks); use PGC unless the registry names more columns upstream.
+- **Next step:** read CAST's `gal_association.py` and the places it's called from.

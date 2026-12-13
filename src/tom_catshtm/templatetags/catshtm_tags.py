@@ -17,10 +17,14 @@ from ..conf import get_settings
 register = template.Library()
 
 
-def crossmatch_panel_context(target: Any, catalogs: str | None = None) -> dict[str, Any]:
+def crossmatch_panel_context(
+    target: Any, catalogs: str | None = None, trigger: str = "load"
+) -> dict[str, Any]:
     """Context for ``tom_catshtm/partials/crossmatch_panel.html``.
 
     ``catalogs`` optionally limits the panel to some configured catalogs, comma-separated.
+    ``trigger`` is the HTMX trigger that loads each catalog: ``"load"`` (default), or e.g.
+    ``"intersect once"`` to wait until the panel is visible.
     """
     configured = get_settings().core.catalogs
     names = list(configured)
@@ -30,6 +34,7 @@ def crossmatch_panel_context(target: Any, catalogs: str | None = None) -> dict[s
     base = reverse("tom_catshtm:target-crossmatch", kwargs={"pk": target.pk})
     return {
         "target": target,
+        "trigger": trigger,
         "has_position": target.ra is not None and target.dec is not None,
         "catalogs": [
             {
@@ -47,3 +52,13 @@ def catshtm_crossmatch(target: Any, catalogs: str | None = None) -> dict[str, An
     """The catsHTM panel for ``target``: ``{% catshtm_crossmatch target %}`` or
     ``{% catshtm_crossmatch target "GLADEplus" %}``."""
     return crossmatch_panel_context(target, catalogs)
+
+
+def target_tab_context(context: Any) -> dict[str, Any]:
+    """Context for the TOM 3.x "catsHTM" target tab (``TomCatshtmConfig.target_detail_tabs``).
+
+    TOM passes the target page's template context. Catalogs load only once the tab is
+    shown (``intersect once``), so opening a target page doesn't query them.
+    """
+    target = context.get("target") or context.get("object")
+    return crossmatch_panel_context(target, trigger="intersect once")
