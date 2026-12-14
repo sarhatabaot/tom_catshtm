@@ -13,11 +13,12 @@ from django.urls import reverse
 from tom_targets.base_models import BaseTarget
 
 from tom_catshtm import apps as apps_module
-from tom_catshtm.apps import tom_major_version
+from tom_catshtm.apps import TABS_AND_NAV_DICTS_SINCE, tom_major_version, tom_version
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("catshtm_settings")]
 
 TOM3 = tom_major_version() >= 3
+HAS_APP_TABS = tom_version() >= TABS_AND_NAV_DICTS_SINCE
 
 
 @pytest.fixture
@@ -37,15 +38,28 @@ def test_api_routes_are_on_toms_router() -> None:
     assert reverse("api:catshtm-targets-detail", kwargs={"pk": 3}) == "/api/catshtm/targets/3/"
 
 
-@pytest.mark.parametrize(("major", "expected_type"), [(2, str), (3, dict)])
+@pytest.mark.parametrize(
+    ("tom", "expected_type"),
+    [((2, 22), str), ((2, 26), str), ((2, 27), dict), ((2, 31), dict), ((3, 0), dict)],
+)
 def test_nav_items_format_follows_tom_version(
-    monkeypatch: pytest.MonkeyPatch, major: int, expected_type: type
+    monkeypatch: pytest.MonkeyPatch, tom: tuple[int, int], expected_type: type
 ) -> None:
-    monkeypatch.setattr(apps_module, "tom_major_version", lambda: major)
+    monkeypatch.setattr(apps_module, "tom_version", lambda: tom)
     config = apps.get_app_config("tom_catshtm")
     assert isinstance(config, apps_module.TomCatshtmConfig)
     items = config.nav_items()
     assert len(items) == 1 and isinstance(items[0], expected_type)
+
+
+@pytest.mark.parametrize(
+    ("installed", "expected"), [("2.31.2", (2, 31)), ("3.2.1", (3, 2)), ("not.a.version", (3, 0))]
+)
+def test_tom_version_reads_major_and_minor(
+    monkeypatch: pytest.MonkeyPatch, installed: str, expected: tuple[int, int]
+) -> None:
+    monkeypatch.setattr(apps_module, "version", lambda _name: installed)
+    assert tom_version() == expected
 
 
 def test_navbar_shows_link(client_in: Client) -> None:
@@ -54,7 +68,7 @@ def test_navbar_shows_link(client_in: Client) -> None:
     assert ">catsHTM</a>" in html
 
 
-@pytest.mark.skipif(not TOM3, reason="target_detail_tabs is a TOM 3.x integration point")
+@pytest.mark.skipif(not HAS_APP_TABS, reason="target_detail_tabs arrived in TOM 2.27")
 def test_target_page_has_lazy_catshtm_tab(client_in: Client, target: BaseTarget) -> None:
     response = client_in.get(reverse("targets:detail", kwargs={"pk": target.pk}))
     assert response.status_code == 200

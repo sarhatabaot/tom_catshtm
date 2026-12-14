@@ -24,16 +24,16 @@ uv run pytest
 
 For dependency or packaging changes, also run `uv lock --check` and `uv build`.
 
-## Testing against TOM 2.22 (CAST's version)
+## Testing against TOM 2.x (CAST's versions)
 
-The lockfile covers TOM 3.x. To run the suite against CAST's stack, use a throwaway environment:
+The lockfile covers TOM 3.x. To run the suite against TOM 2.x, use a throwaway environment. TOM 2.22.1 is the oldest supported version and what CAST `main` runs:
 
 ```sh
 uv run --isolated --python 3.12 --with 'tomtoolkit==2.22.1' --with-editable . \
     --with pytest --with pytest-django pytest
 ```
 
-The CI matrix runs both.
+CAST's `docker-minimal` branch runs TOM 2.31.2. The `test-cast-docker-pins` job in `.github/workflows/ci.yml` lists its other pins (from that branch's `app/uv.lock`). CI runs all of these.
 
 ## Test settings and data
 
@@ -56,6 +56,6 @@ Pushing, tagging and publishing need the maintainer's approval.
 Releases are published by `.github/workflows/release.yml`, using PyPI trusted publishing (no tokens). Set this up once: on PyPI and TestPyPI, add a trusted publisher for `sarhatabaot/tom_catshtm` with workflow `release.yml` and environment `pypi` (or `testpypi`), and create those environments in the GitHub repository settings.
 
 1. Set `version` in `pyproject.toml` (then `uv lock`), and move the `Unreleased` entry in `CHANGELOG.md` to the version and date.
-2. Run every check above, plus `uv build` and `uvx twine check --strict dist/*`. Also run the suite against the built wheel with CAST's pins (the `test-cast-pins` CI job, but with `--with dist/*.whl` instead of `--with-editable .`).
+2. Run every check above, plus `uv build` and `uvx twine check --strict dist/*`. Also run the suite against the built wheel with CAST's pins: the `test-cast-docker-pins` (CAST `docker-minimal`, TOM 2.31.2) and `test-cast-pins` (CAST `main`, TOM 2.22.1) CI jobs, with `--with dist/*.whl` instead of `--with-editable .`.
 3. Optionally, a dry run: start the Release workflow by hand (Actions → Release → Run workflow), which publishes to TestPyPI. Then try `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ tom-catshtm`.
 4. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`. The workflow checks that the tag matches the version, builds, and publishes to PyPI.

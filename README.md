@@ -2,11 +2,11 @@
 
 A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches and cross-matching of TOM targets against **catsHTM** HDF5/HTM catalogs, using [catsHTM-py](https://github.com/sarhatabaot/catsHTM).
 
-> **Status: pre-alpha.** The core query service, the Django app, the TOM integration points and host-galaxy enrichment (M1–M4) work on TOM 2.22 and 3.x. Docs for CAST and a release are next; see [docs/roadmap.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/roadmap.md).
+> **Status: pre-alpha.** The core query service, the Django app, the TOM integration points and host-galaxy enrichment (M1–M4) work on TOM 2.22+ and 3.x. A release is next; see [docs/roadmap.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/roadmap.md).
 
 ## Features
 
-- A **catsHTM tab** on target pages (TOM 3.x), or a panel you place yourself on any TOM: `{% catshtm_crossmatch target %}`. Both load with HTMX.
+- A **catsHTM tab** on target pages (TOM 2.27+ and 3.x), or a panel you place yourself on any TOM: `{% catshtm_crossmatch target %}`. Both load with HTMX.
 - A **cone-search page**, linked from the navbar, and **results endpoints** that return HTMX partials or JSON.
 - A **REST API** on TOM's `/api/`: `/api/catshtm/cone/` and `/api/catshtm/targets/<pk>/`.
 - A **DataService** (TOM 3.x): search a catalog from TOM's DataService pages and create targets with the catalog columns as extras.
@@ -20,7 +20,8 @@ A [TOM Toolkit](https://tom-toolkit.readthedocs.io/) plugin for cone searches an
 
 | tomtoolkit | Django | Python |
 |---|---|---|
-| 2.22.x | 4.2 | 3.12 |
+| 2.22 to 2.26 | 4.2 | 3.12 |
+| 2.27 and later 2.x (tested: 2.31) | 4.2 | 3.12, 3.13 |
 | 3.x | 5.2 | 3.12, 3.13 |
 
 ## Installation
@@ -125,7 +126,7 @@ Both commands query in batches (`--batch-size`, 500 positions per catsHTM query)
 
 ## CAST
 
-[docs/cast.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/cast.md) shows how to set up the plugin in CAST and replace its `associate_galaxy`.
+[docs/cast.md](https://github.com/sarhatabaot/tom_catshtm/blob/main/docs/cast.md) shows how to set up the plugin in CAST (its `docker-minimal` branch, TOM 2.31, and the older `main`).
 
 ## Credit
 

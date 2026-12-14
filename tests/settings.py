@@ -1,4 +1,4 @@
-"""Django settings for the test suite, for tomtoolkit 3.x and 2.22.
+"""Django settings for the test suite, for tomtoolkit 3.x and 2.x (2.22+).
 
 TOM 3.x provides ``tom_common.default_settings``; for TOM 2.22 the apps and middleware
 from its project template are listed here.
@@ -6,6 +6,7 @@ from its project template are listed here.
 
 from __future__ import annotations
 
+import importlib.util
 import tempfile
 
 from django.conf.global_settings import AUTHENTICATION_BACKENDS as _DJANGO_AUTH_BACKENDS
@@ -27,7 +28,7 @@ try:
     ]
     TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
     CRISPY_TEMPLATE_PACK = "bootstrap5"  # set by a generated TOM settings.py, not defaults
-except ImportError:  # TOM 2.22
+except ImportError:  # TOM 2.x
     TOM_VERSION = 2
     INSTALLED_APPS = [
         "django.contrib.admin",
@@ -74,6 +75,9 @@ except ImportError:  # TOM 2.22
         "guardian.backends.ObjectPermissionBackend",
     ]
     CRISPY_TEMPLATE_PACK = "bootstrap4"
+    if importlib.util.find_spec("django_tasks") is not None:  # TOM 2.27+, as CAST uses it
+        INSTALLED_APPS.insert(INSTALLED_APPS.index("guardian"), "django_tasks")
+        TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
 
 SECRET_KEY = "tests-only-not-secret"
 DEBUG = True

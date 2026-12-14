@@ -29,7 +29,9 @@ From reading the catsHTM-py source (public API in `catsHTM/script.py`):
 ## Risks and dependencies
 
 - **Python on CAST:** confirmed Python 3.12 (2026-12-13), which is required.
-- **403s on TOM 2.22** are redirected to login by `Raise403Middleware`, even under `/api/`. TOM 3.x leaves `/api/` alone, so its API clients get real 403s.
+- **CAST is moving to TOM 2.31** (its `docker-minimal` branch, 2026-12-14), which already finds GLADE+ hosts with its own h5py reader and names them from a SQLite lookup. Whether CAST keeps that reader or uses the plugin's lookup is CAST's choice ([cast.md](cast.md), section 5).
+- **catsHTM-py's folder for GLADEplus** is `GLADEplus/`, but euclid (like wao-data) keeps it in `GLADE/plus/`. Until catsHTM-py also looks there, CAST needs a second mount ([cast.md](cast.md), section 2). Not verified on euclid itself.
+- **403s on TOM 2.x** are redirected to login by `Raise403Middleware`, even under `/api/`. TOM 3.x leaves `/api/` alone, so its API clients get real 403s.
 - **GLADEplus text names:** the maintainer accepted PGC-based host names (2026-12-13); text names (GWGC, HyperLEDA, 2MASS, ...) will be added some other way, outside this plugin's current scope.
 - **GLADEplus column names:** catsHTM-py 0.6.0's registry names only 6 of GLADEplus's 35 columns (`ra`, `dec`, `pgc`, `z_helio`, `d_l`, `dist_flag`); the rest come back as `col2…col34` with no units. CAST shows text IDs (GWGC, HyperLEDA, 2MASS, wiseX, SDSS-DR16Q), which catsHTM can't hold. Host names use PGC numbers ([ADR 0005](decisions/0005-host-galaxy-association.md)), unless the catsHTM-py registry names more columns upstream.
 - **Process-global `set_locations`** under mod_wsgi/gevent: mitigated in `core` (see architecture).

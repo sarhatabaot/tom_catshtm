@@ -4,19 +4,22 @@
 
 ## Supported TOM versions
 
-- Support **tomtoolkit 2.22.x (Django 4.2, Python 3.12)** and **tomtoolkit 3.x (Django 5.2, Python 3.12–3.13)**. CAST, the first consumer, runs 2.22.1.
+- Support **tomtoolkit 2.22+ (Django 4.2, Python 3.12; 2.27+ also 3.13)** and **tomtoolkit 3.x (Django 5.2, Python 3.12–3.13)**. CAST, the first consumer, runs 2.22.1 on `main` and 2.31.2 on `docker-minimal`, which is about to replace it.
+- Decide by version where TOM changed, not by major version alone: TOM 2.27 switched `nav_items` to dicts and added `target_detail_tabs` (`apps.TABS_AND_NAV_DICTS_SINCE`). Check a new 2.x behavior against the TOM wheels, not the 2.22 source.
 - Never import a module that exists only in TOM 3.x at module import time from code that TOM 2.x loads. `tom_dataservices` and `tom_common.default_settings` are 3.x-only: import them lazily, or only from modules that `apps.py` registers through 3.x integration points.
-- Every feature must be reachable on 2.x somehow: a template tag (`{% catshtm_crossmatch target %}`) instead of `target_detail_tabs`, and the REST API or the cone-search page instead of the DataService. `include_url_paths`, `nav_items` (template paths, not dicts) and `harvester_classes` work on 2.22 too.
+- Every feature must be reachable on 2.x somehow: a template tag (`{% catshtm_crossmatch target %}`) instead of `target_detail_tabs`, and the REST API or the cone-search page instead of the DataService. `include_url_paths`, `nav_items` (template paths before 2.27) and `harvester_classes` work on 2.22 too.
 
 ## Integration points (methods on `TomCatshtmConfig`)
 
-| Method | TOM 2.22 | TOM 3.x |
-|---|---|---|
-| `include_url_paths` | yes | yes |
-| `nav_items` | list of template paths | list of `{"partial", "context", "position"}` dicts |
-| `target_detail_tabs` | no | yes |
-| `data_services` | no (`tom_dataservices` is 3.x) | yes |
-| `harvester_classes` | yes (`tom_catalogs`, unless `TOM_HARVESTER_CLASSES` is set) | same; `tom_catalogs` isn't installed by default |
+| Method | TOM 2.22 to 2.26 | TOM 2.27+ (2.x) | TOM 3.x |
+|---|---|---|---|
+| `include_url_paths` | yes | yes | yes |
+| `nav_items` | list of template paths | list of `{"partial", "context", "position"}` dicts | dicts |
+| `target_detail_tabs` | no | yes, if the TOM's `target_detail.html` has `{% include_app_tabs %}` | yes |
+| `data_services` | no | only if `tom_dataservices` is installed (not by default; untested) | yes |
+| `harvester_classes` | yes (`tom_catalogs`, unless `TOM_HARVESTER_CLASSES` is set) | same | same; `tom_catalogs` isn't installed by default |
+
+TOM 2.x's `Raise403Middleware` (2.22 through 2.32) redirects 403s under `/api/` to the login page; 3.x exempts `/api/`.
 
 API routes go on `tom_common.api_router.SharedAPIRootRouter` from `urls.py` (both lines). The reference implementation is `TOMToolkit/tom_demoapp/tom_demoapp/apps.py`. Never tell users to `include('tom_catshtm.urls')` by hand: it would mount the URLs twice.
 

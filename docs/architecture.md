@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-`tom_catshtm` is a TOM Toolkit plugin (a Django app) that lets a TOM run cone searches and cross-matches against **catsHTM HDF5/HTM catalogs** through [catsHTM-py](https://github.com/sarhatabaot/catsHTM) (`catshtm-py` ≥ 0.6). Its first consumer is [CAST](https://github.com/erezimm/CAST) (tomtoolkit 2.22.1). CAST is not a typical setup: it reads catalogs from the euclid mount on its own network instead of the default. **GLADEplus host-galaxy association** is the primary use case: it replaces CAST's `candidates/gal_association.associate_galaxy`, which loads a GLADE CSV into memory.
+`tom_catshtm` is a TOM Toolkit plugin (a Django app) that lets a TOM run cone searches and cross-matches against **catsHTM HDF5/HTM catalogs** through [catsHTM-py](https://github.com/sarhatabaot/catsHTM) (`catshtm-py` ≥ 0.6). Its first consumer is [CAST](https://github.com/erezimm/CAST) (tomtoolkit 2.22.1 on `main`; 2.31.2 on the `docker-minimal` branch that is about to replace it). CAST is not a typical setup: it reads catalogs from the euclid mount on its own network instead of the default. **GLADEplus host-galaxy association** is the primary use case: it replaces CAST's `candidates/gal_association.associate_galaxy`, which loads a GLADE CSV into memory.
 
 Out of scope: hosting or downloading catalog data (catsHTM-py does this), building catalogs, and alert brokering.
 
@@ -34,7 +34,7 @@ Status: M4 is done. `core`, the Django app, the TOM integration points and host-
 - `backends/`: enqueue functions for `django_tasks` and `dramatiq`, imported lazily. `tasks.py` lets django-dramatiq discover the actor.
 - `views.py`/`urls.py` (namespace `tom_catshtm`): `cone-search` page, `cone-results` and `target-crossmatch` endpoints returning HTMX partials (status 200, even for errors) or JSON (real status codes). See `htmx.md`.
 - `api.py`: DRF viewsets registered on TOM's `SharedAPIRootRouter` from `urls.py` (`/api/catshtm/cone/`, `/api/catshtm/targets/<pk>/`). Same JSON and status codes as the HTML endpoints; `views.cone_outcome`/`target_outcome` are shared.
-- `apps.py` integration points: `include_url_paths` (`catshtm/`; read by `tom_common.urls` on 2.22 and 3.x), `nav_items` (template paths on 2.22, dicts on 3.x), `target_detail_tabs` (3.x; `target_tab.html` with `hx-trigger="intersect once"`), `data_services` (3.x) and `harvester_classes` (`tom_catalogs`, both lines).
+- `apps.py` integration points: `include_url_paths` (`catshtm/`; read by `tom_common.urls` on 2.22 and 3.x), `nav_items` (template paths before TOM 2.27, dicts from 2.27), `target_detail_tabs` (2.27+; `target_tab.html` with `hx-trigger="intersect once"`), `data_services` (3.x) and `harvester_classes` (`tom_catalogs`, both lines).
 - `dataservice.py`: `CatsHTMDataService` for TOM 3.x's `tom_dataservices`; imported only through `data_services`. It queries synchronously, as `RunQueryView` expects, and maps plugin errors to `QueryServiceError`. No `build_query_parameters_from_target`, so it isn't offered for reduced-data updates.
 - `harvester.py`: `CatsHTMHarvester` parses `[CATALOG:] RA Dec [radius]` (degrees or sexagesimal) and makes the nearest source a target. `presenters.source_name` names sources (`GLADEplus J130947.71-232301.8`) for both.
 - `enrich.py`: `find_host`/`associate_galaxy` (CAST's `(name, d_L, z)` shape) with the `HOST_GALAXY` profile; `write_host_extras` (`host_*` keys, `host_galaxy` marks a target as done) and `write_source_extras` (`<catalog>.<column>`, the DataService's keys), each atomic per target; `enrich_targets` batches positions into one `match_many` call per batch. The management commands `catshtm_hosts` and `catshtm_crossmatch` wrap it. See [ADR 0005](decisions/0005-host-galaxy-association.md).
@@ -61,7 +61,8 @@ Status: M4 is done. `core`, the Django app, the TOM integration points and host-
 
 | TOM | Django | Python | Target-detail panel | URLs |
 |---|---|---|---|---|
-| 2.22.x (CAST) | 4.2 | 3.12 | `{% catshtm_crossmatch target %}` template tag | `include_url_paths` |
+| 2.22 to 2.26 (CAST `main`) | 4.2 | 3.12 | `{% catshtm_crossmatch target %}` template tag | `include_url_paths` |
+| 2.27+ (CAST `docker-minimal`: 2.31) | 4.2 | 3.12, 3.13 | `target_detail_tabs` (or the tag) | `include_url_paths` |
 | 3.x | 5.2 | 3.12, 3.13 | `target_detail_tabs` (or the tag) | `include_url_paths` |
 
 See [ADR 0002](decisions/0002-support-tom-2-and-3.md).
